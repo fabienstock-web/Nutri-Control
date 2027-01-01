@@ -205,8 +205,15 @@ const BODY=[['w','Poids (kg)'],['t1','Tour au nombril (cm)'],['t2','5 cm sous le
 function bodyView(){open(`<div class="r"><b>Mensurations</b>${close}</div><form id="bf"><label>Date<input name="d" type="date" required value="${date}"></label>${BODY.map(([k,l])=>`<label>${l}<input name="${k}" type="number" step="0.1" min="1" max="400" value="${S.body[date]?.[k]??''}"></label>`).join('')}<button class="ok" style="width:100%">Enregistrer</button></form>
  ${Object.keys(S.body).sort().reverse().map(d=>`<div class="r" style="flex-wrap:nowrap;margin-top:8px"><span>${short(d)} ${parse(d).getFullYear()}<br><small>${BODY.filter(([k])=>S.body[d][k]!==undefined).map(([k,l])=>`${l.split(' (')[0]} ${S.body[d][k]}`).join(', ')}</small></span><button data-a="unbody" data-d="${esc(d)}" aria-label="Supprimer">✕</button></div>`).join('')}`);
  $('#bf').onsubmit=e=>{e.preventDefault();const x=e.target.elements,o={};BODY.forEach(([k])=>{if(x[k].value!=='')o[k]=+x[k].value});if(!Object.keys(o).length)return alert('Saisis au moins une mesure.');S.body[x.d.value]=o;save();render();bodyView()}}
+// Pesée hebdomadaire : rappel à partir du vendredi, tant qu'aucun poids n'est saisi depuis ce jour-là.
+function weighReminder(){const today=iso(new Date()),friday=addDays(monday(today),4);
+ if(today<friday||Object.keys(S.body).some(k=>k>=friday&&S.body[k].w!==undefined))return false;
+ try{if($('#dlg').open||localStorage.getItem('nutri-pesee')===today)return false;localStorage.setItem('nutri-pesee',today)}catch(e){return false}
+ open(`<p><b>C’est le moment de ta pesée de la semaine.</b></p><form id="wf"><label>Poids (kg)<input name="w" type="number" inputmode="decimal" step="0.1" min="20" max="400" required></label><button class="ok" style="width:100%">Enregistrer</button></form><button data-a="close" style="width:100%;margin-top:8px">Plus tard</button>`);
+ $('#wf').onsubmit=e=>{e.preventDefault();S.body[today]={...S.body[today],w:+e.target.elements.w.value};save();$('#dlg').close();render()};
+ return true}
 // Rappel de saisie manquante : hier vide, ou aujourd'hui vide après 21 h. Une fois par jour.
-function reminder(){const now=new Date(),today=iso(now),y=addDays(today,-1),empty=k=>!S.days[k]?.items.length;
+function reminder(){if(weighReminder())return;const now=new Date(),today=iso(now),y=addDays(today,-1),empty=k=>!S.days[k]?.items.length;
  const k=empty(y)&&Object.keys(S.days).some(x=>x<y&&!empty(x))?y:now.getHours()>=21&&empty(today)?today:null;
  try{if(!k||$('#dlg').open||localStorage.getItem('nutri-rappel')===today+k)return;localStorage.setItem('nutri-rappel',today+k)}catch(e){return}
  open(`<p><b>Attention, les calories n’ont pas été entrées, ton suivi va être biaisé.</b></p><p><small>Jour concerné : ${short(k)}</small></p><div class="r"><button class="ok" data-a="est" data-d="${k}">Estimer avec une IA</button><button data-a="goto" data-d="${k}">Saisir les aliments</button>${close}</div>`)}
