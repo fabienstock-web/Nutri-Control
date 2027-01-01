@@ -68,6 +68,11 @@ nav{top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-i
 nav button{flex:none;max-width:none;width:100%;text-align:left;padding:0 14px}
 .side{display:block!important}nav hr{width:100%;border:0;border-top:1px solid var(--t);margin:8px 0}.phone{display:none!important}}
 video{width:100%;max-height:45vh;border-radius:16px;background:#000;object-fit:cover}
+/* Aliments d'un repas : une seule bulle, trait vertical à gauche */
+.items{position:relative;margin-top:10px;padding:2px 4px 2px 16px;border-radius:16px;background:#ffffff0d;box-shadow:inset 0 1px 0 #ffffff14}
+.items::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--g)}
+.items .r{flex-wrap:nowrap;gap:4px}.items .r+.r{border-top:1px solid #ffffff12}
+.items button{background:none;box-shadow:none;border-radius:10px;padding:8px 6px}.items button[data-a=edit]{flex:1;text-align:left}.items button[data-a=del]{color:var(--m);min-width:44px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 label{display:block;margin:8px 0}label input,label select{width:100%}textarea{width:100%;font:inherit;color:#fff;background:#25282d;border:0;border-radius:12px;padding:10px}
 dialog{background:var(--c);color:#fff;border:0;border-radius:18px;width:min(460px,96vw);max-height:92vh;padding:14px}
@@ -222,7 +227,7 @@ function render(){
   <div class="hero">${rings(d.goal,c)}<div class="leg">${[0,1,2].map(j=>{const r=d.goal[j]-c[j];return`<div><span class="dot" style="background:${COL[j]}"></span><small>${NM[j]}</small><br><b class="${n(r)<0?'o':''}">${n(Math.abs(r))} g</b> <small>${n(r)<0?'dépassés':'restants'}</small><br><small>${n(c[j])} / ${n(d.goal[j])} g</small></div>`}).join('')}</div></div></div><div class="grid">`+
   [0,2,1,4].map(m=>{const name=MEALS[m],l=d.items.filter(i=>m===1?SNACK.includes(i.m):i.m===m),t=target(d,m),s=sum(l),isOpen=opened[date+m]??m===current;
   return`<section class="b"><details class="meal" data-m="${m}" ${isOpen?'open':''}><summary><div class="r" style="flex-wrap:nowrap"><b><span class="chev">›</span>${name}</b><small>${t?kleft(kc(t)-s[3]):n(s[3])+' kcal'}</small></div>${t?`<span class="bar"><u style="width:${from('meal'+m,ratio(s[3],kc(t)))*100}%;background:var(--g);color:var(--g)" data-w="${ratio(s[3],kc(t))*100}"></u></span>`:''}</summary>${t?macros(t,s,'m'+m):''}
-  ${l.map(i=>`<div class="r" style="flex-wrap:nowrap;margin-top:6px"><button style="flex:1;text-align:left;padding:8px 12px" data-a="edit" data-i="${d.items.indexOf(i)}">${esc(i.name)}, ${qty(i.q,i.u)} <small>${n(i.kcal*i.q/100)} kcal</small></button><button data-a="del" data-i="${d.items.indexOf(i)}" aria-label="Supprimer">✕</button></div>`).join('')}
+  ${l.length?'<div class="items">':''}${l.map(i=>`<div class="r"><button data-a="edit" data-i="${d.items.indexOf(i)}">${esc(i.name)}, ${qty(i.q,i.u)} <small>${n(i.kcal*i.q/100)} kcal</small></button><button data-a="del" data-i="${d.items.indexOf(i)}" aria-label="Supprimer">✕</button></div>`).join('')}${l.length?'</div>':''}
   <div class="r" style="margin-top:8px"><button class="ok" data-a="add" data-m="${m}">+ Aliment</button><button data-a="copy" data-m="${m}">Copier la veille</button><button data-a="meals" data-m="${m}">Repas types</button></div></details></section>`}).join('')+`</div>
   <div class="r phone"><button data-a="week">Semaine : ${n(w.eaten)} / ${n(w.budget)} kcal</button><button data-a="body">Mensurations</button><button data-a="est" data-d="${date}">Estimer avec une IA</button></div>`;
  document.querySelectorAll('details.meal').forEach(e=>{const k=date+e.dataset.m;e.querySelector('summary').onclick=()=>{opened[k]=!e.open}});
