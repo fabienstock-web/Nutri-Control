@@ -1,0 +1,1 @@
+Vignettes et liste d'exercices issues de free-exercise-db (https://github.com/yuhonas/free-exercise-db), publiée sous Unlicense (domaine public).
