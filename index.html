@@ -96,11 +96,12 @@ dialog::backdrop{background:#000a}
 nav[hidden]{display:none}body.gate{padding-left:0;padding-bottom:env(safe-area-inset-bottom)}
 .gatebox{max-width:420px;margin:6vh auto 0;text-align:center}.gatebox img{border-radius:20px}.gatebox h1{margin:12px 0 0;font-size:28px}.gatebox .b{text-align:left;margin-top:18px}.gatebox .b>b{display:none}.gatebox .r button{flex:1}
 /* Réglages : plein écran sur téléphone, large ailleurs, champs plus lisibles */
-dialog.wide{width:min(720px,94vw);max-width:94vw;padding:18px;font-size:16px}
+dialog.wide{width:min(1040px,94vw);max-width:94vw;padding:18px;font-size:16px}
 .wide small{font-size:14px;line-height:1.4}.wide h3{font-size:18px}.wide .set{padding:16px 12px}
 .wide .m{gap:10px}.wide .m div{padding:0}.wide .m small{font-size:14px}.wide .m input,.wide #cible,.wide #moins{font-size:20px;font-weight:700;min-height:52px}
 .wide .m input{padding:0 6px;text-align:center}.wide label{margin:10px 0}
 @media (max-width:759px){dialog.wide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}}
+@media (min-width:760px){.wide .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}}
 /* Thèmes clairs */
 :root.light{color-scheme:light;--t:#0000001a;--m:#4c535c;--c:#ffffff;--ink:#16181b;--gr1:#00000026;--gr2:#ffffff;--gr3:#0000000f;--gr4:#0000001f;--gr5:#ffffff;--edge:inset 0 1px 0 #ffffffcc,inset 0 -1px 0 #0000000f}
 .light body,.light button,.light input,.light select,.light textarea,.light dialog{color:#16181b}
@@ -537,16 +538,19 @@ const kcalCible=()=>S.target&&Math.abs(kc(S.goals.train)-S.target)<=4?S.target:n
 const restCut=()=>{const[t,r]=[S.goals.train,S.goals.rest],x=CUTS.find(x=>r[0]===t[0]&&r[2]===t[2]&&r[1]===n(t[1]*(1-x/100)));return x===undefined?'':x};
 function settings(){const fields=(id,a,max)=>`<div class="m">${a.map((v,j)=>`<div><label><small>${NM[j]}</small><input id="${id}${j}" type="number" inputmode="numeric" min="0" ${max?'max="100"':''} value="${max||v?v:''}" placeholder="0"></label></div>`).join('')}</div>`;
   open(`<div class="r"><b style="font-size:18px">Réglages</b>${close}</div>
+  <div class="cols"><div>
   <button data-a="look" style="width:100%;margin-top:12px;text-align:left">Apparence ›</button>
   <button data-a="supps" style="width:100%;margin-top:12px;text-align:left">Compléments alimentaires ›</button>
   <div class="b set"><div class="r"><h3>Entraînement ${unit('grammes')}</h3><small id="k-train"></small></div>
    <label>Calories cible<input id="cible" type="number" inputmode="numeric" min="0" placeholder="ex. 2100" value="${kcalCible()||''}"></label><small id="cible-msg">Saisis tes calories, protéines et lipides : les glucides prennent le reste.</small>${fields('train',S.goals.train)}</div>
   <div class="b set"><div class="r"><h3>Repos ${unit('grammes')}</h3><small id="k-rest"></small></div>
    <label>Glucides en moins les jours sans entraînement<select id="moins">${[...CUTS.map(x=>`<option value="${x}" ${x===restCut()?'selected':''}>${x?'− '+x+' %':'Aucun (0 %)'}</option>`),`<option value="" ${restCut()===''?'selected':''}>Saisie manuelle</option>`].join('')}</select></label>${fields('rest',S.goals.rest)}</div>
+  <div class="b set"><h3>Jours d’entraînement</h3><div class="days">${[1,2,3,4,5,6,0].map(i=>`<label><input type="checkbox" id="w${i}" ${S.week[i]?'checked':''}><span>${DAYS[i]}</span></label>`).join('')}</div></div>
+  </div><div>
   <p><b>Répartition par repas</b></p>
   ${MAIN.map((m,k)=>`<div class="b set"><h3>${MEALS[m]} ${unit('pourcentage')}</h3><div class="sl"><input type="range" id="s${k}" min="0" max="100" aria-label="${MEALS[m]} : les trois macros au même pourcentage"><output id="o${k}"></output></div>${fields('p'+k,S.pct[k],true)}</div>`).join('')}
   <p id="tot" role="status"></p>
-  <div class="b set"><h3>Jours d’entraînement</h3><div class="days">${[1,2,3,4,5,6,0].map(i=>`<label><input type="checkbox" id="w${i}" ${S.week[i]?'checked':''}><span>${DAYS[i]}</span></label>`).join('')}</div></div>
+  </div></div>
   <button class="ok" data-a="ok" style="width:100%">Enregistrer</button><div class="r" style="margin-top:12px"><button data-a="exp">Exporter mes données</button><label>Importer<input type="file" id="imp" accept=".json"></label></div>`);
   split();
   $('#imp').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!o.goals||!o.days||!Array.isArray(o.foods))throw 0;if(!confirm('Remplacer toutes les données actuelles ?'))return;S=o;complete();canSave=true;save();$('#dlg').close();render()}catch(x){alert('Ce fichier n’est pas une sauvegarde valide.')}}}
