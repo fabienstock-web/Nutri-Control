@@ -95,6 +95,12 @@ dialog::backdrop{background:#000a}
 :root:not(.light) body::before{opacity:.55}
 nav[hidden]{display:none}body.gate{padding-left:0;padding-bottom:env(safe-area-inset-bottom)}
 .gatebox{max-width:420px;margin:6vh auto 0;text-align:center}.gatebox img{border-radius:20px}.gatebox h1{margin:12px 0 0;font-size:28px}.gatebox .b{text-align:left;margin-top:18px}.gatebox .b>b{display:none}.gatebox .r button{flex:1}
+/* Réglages : plein écran sur téléphone, large ailleurs, champs plus lisibles */
+dialog.wide{width:min(720px,94vw);max-width:94vw;padding:18px;font-size:16px}
+.wide small{font-size:14px;line-height:1.4}.wide h3{font-size:18px}.wide .set{padding:16px 12px}
+.wide .m{gap:10px}.wide .m div{padding:0}.wide .m small{font-size:14px}.wide .m input,.wide #cible,.wide #moins{font-size:20px;font-weight:700;min-height:52px}
+.wide .m input{padding:0 6px;text-align:center}.wide label{margin:10px 0}
+@media (max-width:759px){dialog.wide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}}
 /* Thèmes clairs */
 :root.light{color-scheme:light;--t:#0000001a;--m:#4c535c;--c:#ffffff;--ink:#16181b;--gr1:#00000026;--gr2:#ffffff;--gr3:#0000000f;--gr4:#0000001f;--gr5:#ffffff;--edge:inset 0 1px 0 #ffffffcc,inset 0 -1px 0 #0000000f}
 .light body,.light button,.light input,.light select,.light textarea,.light dialog{color:#16181b}
@@ -341,7 +347,7 @@ function charts(){const b=buckets(),since=b[0].start,today=iso(new Date()),time=
  fresh_=false}
 const showTip=e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t)t.closest('.b').querySelector('.tip').textContent=t.dataset.tip};
 document.addEventListener('pointerover',showTip);document.addEventListener('click',showTip);
-function open(h){$('#dlg').innerHTML=h;if(!$('#dlg').open)$('#dlg').showModal()}
+function open(h){$('#dlg').classList.toggle('wide',h.includes('Réglages'));$('#dlg').innerHTML=h;if(!$('#dlg').open)$('#dlg').showModal()}
 const close='<button data-a="close">Fermer</button>';
 function pick(m){open(`<div class="r"><b>${MEALS[m]}</b>${close}</div><button id="scan" class="ok" style="width:100%;margin-top:12px">Scanner un code-barres</button><div id="fav"></div><label>Rechercher<input id="s"></label><div id="list"></div><div id="ciq"></div><button class="ok" data-a="new" data-m="${m}" style="width:100%">Créer un aliment</button><button id="rec" style="width:100%;margin-top:8px">Créer une recette</button><button id="off" style="width:100%;margin-top:8px">Chercher dans Open Food Facts</button><div id="res"></div>`);
  $('#off').onclick=()=>off(m);$('#rec').onclick=()=>recipe(m,-1);favorites(m);$('#scan').onclick=()=>scan(m);
