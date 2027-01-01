@@ -21,8 +21,72 @@ const KEY='nutri1',MEALS=['Petit-déjeuner','Collation du matin','Déjeuner','Co
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),n=v=>Math.round(v),kc=a=>4*a[0]+4*a[1]+9*a[2];
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),parse=s=>new Date(s+'T12:00');
 let S={goals:{train:[170,198,70],rest:[170,198,70]},week:[0,1,1,0,1,1,0],pct:[[30,30,30],[40,40,40],[30,30,30]],foods:[],days:{}},canSave=true,date=iso(new Date());
+const DEF=JSON.stringify(S),SKEY='nutri-sync';
 try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){canSave=false}
-function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Enregistrement impossible : exporte tes données depuis les réglages.')}}
+function store(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){alert('Enregistrement impossible : exporte tes données depuis les réglages.')}}
+function save(){edits++;SY.dirty=true;store();clearTimeout(timer);timer=setTimeout(sync,1200)}
+// Comptes et synchronisation (Supabase). La clé publishable est publique : la sécurité vient des règles RLS.
+const API='https://othztetusfywhwbtarbm.supabase.co',PUB='sb_publishable_ytABC-WOX0EQq6xF7Al5dw_xZ9-lLno';
+let SY={},timer,edits=0,busy=false,state='';
+try{SY=JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){}
+async function call(path,{method='GET',body,token,prefer}={}){
+ const h={apikey:PUB,'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;if(prefer)h.Prefer=prefer;
+ const r=await fetch(API+path,{method,headers:h,body:body&&JSON.stringify(body),signal:AbortSignal.timeout(15000)}),t=await r.text(),j=t?JSON.parse(t):null;
+ if(!r.ok)throw Object.assign(new Error(j?.error_description||j?.msg||j?.message||'Erreur '+r.status),{status:r.status,code:j?.error_code||j?.code});
+ return j}
+const session=j=>({access:j.access_token,refresh:j.refresh_token,exp:Date.now()+j.expires_in*1000,uid:j.user.id,email:j.user.email});
+async function token(){if(SY.sess.exp-Date.now()<60000){
+  try{SY.sess=session(await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:SY.sess.refresh}}))}
+  catch(e){if(e.status===400||e.status===401){delete SY.sess;store()}throw e}
+  store()}
+ return SY.sess.access}
+// Fusion à trois voies : ce qui a changé sur cet appareil s'ajoute à ce qui a changé ailleurs.
+const J=JSON.stringify,pickv=(b,l,r)=>J(l)===J(b)?r:J(r)===J(b)?l:r;
+function mergeList(b,l,r){const count=a=>a.reduce((m,x)=>m.set(J(x),(m.get(J(x))||0)+1),new Map()),B=count(b),L=count(l),R=count(r),out=[];
+ for(const k of new Set([...R.keys(),...L.keys()])){const x=B.get(k)||0,y=L.get(k)||0,z=R.get(k)||0,n=y===x?z:z===x||y===z?y:Math.max(0,y+z-x);for(let i=0;i<n;i++)out.push(JSON.parse(k))}
+ return out}
+function merge(b,l,r){const byName=a=>new Map(a.map(f=>[f.name,f])),B=byName(b.foods),L=byName(l.foods),R=byName(r.foods);
+ const out={goals:pickv(b.goals,l.goals,r.goals),week:pickv(b.week,l.week,r.week),pct:pickv(b.pct,l.pct,r.pct),days:{},
+  foods:[...new Set([...R.keys(),...L.keys()])].map(n=>!L.has(n)?R.get(n):!R.has(n)?L.get(n):pickv(B.get(n),L.get(n),R.get(n)))};
+ for(const d of new Set([...Object.keys(r.days),...Object.keys(l.days)])){const x=b.days[d],y=l.days[d],z=r.days[d];
+  if(!y||!z){out.days[d]=y||z;continue}
+  const head=o=>o&&{type:o.type,goal:o.goal,pct:o.pct};
+  out.days[d]={...pickv(head(x),head(y),head(z)),items:mergeList(x?x.items:[],y.items,z.items).sort((a,c)=>a.m-c.m)}}
+ return out}
+function status(t){state=t;const e=$('#st');if(e)e.textContent=t}
+async function sync(){if(!SY.sess)return;if(busy||$('#dlg').open){clearTimeout(timer);timer=setTimeout(sync,3000);return}
+ busy=true;status('Synchronisation…');
+ try{const t=await token(),uid=SY.sess.uid,[row]=await call('/rest/v1/donnees?select=contenu,version&user_id=eq.'+uid,{token:t});
+  if($('#dlg').open)throw 0;
+  if(row&&row.version!==SY.v){S=merge(SY.base||JSON.parse(DEF),S,row.contenu);SY.dirty=J(S)!==J(row.contenu);SY.v=row.version;SY.base=row.contenu;store();render()}
+  if(!row||SY.dirty){const sent=JSON.parse(J(S)),at=edits,v=row?row.version+1:1;
+   const done=row?await call(`/rest/v1/donnees?user_id=eq.${uid}&version=eq.${row.version}`,{method:'PATCH',token:t,prefer:'return=representation',body:{contenu:sent,version:v,modifie_le:new Date().toISOString()}})
+    :await call('/rest/v1/donnees',{method:'POST',token:t,prefer:'return=representation',body:{contenu:sent,version:v}});
+   if(done.length){SY.v=v;SY.base=sent;SY.dirty=edits!==at;store()}
+   if(SY.dirty){clearTimeout(timer);timer=setTimeout(sync,1500)}}
+  status(SY.dirty?'À synchroniser':'Synchronisé')
+ }catch(e){status(SY.sess?'Non synchronisé, nouvel essai plus tard':'Session expirée : reconnecte-toi');if(e===0){clearTimeout(timer);timer=setTimeout(sync,3000)}}
+ busy=false}
+function wipe(){S=JSON.parse(DEF);SY={};store()}
+const FR={invalid_credentials:'E-mail ou mot de passe incorrect.',email_not_confirmed:'Confirme d’abord ton adresse grâce à l’e-mail reçu.',user_already_exists:'Un compte existe déjà avec cet e-mail.',weak_password:'Mot de passe trop faible.',over_email_send_rate_limit:'Trop d’e-mails envoyés. Réessaie dans une heure.'};
+async function account(kind){const email=$('#mail').value.trim(),password=$('#pw').value,msg=$('#amsg');
+ if(!email||password.length<8){msg.textContent='Saisis ton e-mail et un mot de passe d’au moins 8 caractères.';return}
+ msg.textContent='Patiente…';
+ try{const j=await call(kind==='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+  if(!j.access_token){msg.textContent='Compte créé. Ouvre le lien reçu par e-mail, puis reviens te connecter.';return}
+  const sess=session(j);
+  if(SY.uid&&SY.uid!==sess.uid){if(!confirm('Cet appareil contient les données d’un autre compte. Les effacer d’ici pour continuer ?'))return;wipe()}
+  SY.sess=sess;SY.uid=sess.uid;store();$('#dlg').close();render();sync()
+ }catch(e){msg.textContent=FR[e.code]||'Échec : '+e.message}}
+async function logout(){$('#dlg').close();await sync();
+ if((SY.dirty||!SY.sess)&&!confirm('Des changements ne sont pas synchronisés et seront perdus. Te déconnecter quand même ?'))return;
+ if(SY.sess)call('/auth/v1/logout?scope=local',{method:'POST',token:SY.sess.access}).catch(()=>{});
+ wipe();status('');render()}
+async function destroy(){if(!confirm('Supprimer définitivement ton compte et toutes tes données ?'))return;
+ try{await call('/rest/v1/rpc/supprimer_mon_compte',{method:'POST',token:await token(),body:{}});wipe();status('');$('#dlg').close();render()}
+ catch(e){alert('Suppression impossible : '+e.message)}}
+const accountBox=()=>SY.sess?`<div class="b"><b>Compte</b><br><small>${esc(SY.sess.email)}</small><div class="r" style="margin-top:8px"><button data-a="sync">Synchroniser</button><button data-a="out">Se déconnecter</button><button data-a="destroy">Supprimer mon compte</button></div></div>`
+ :`<div class="b"><b>Compte</b><label>E-mail<input id="mail" type="email" autocomplete="username"></label><label>Mot de passe (8 caractères minimum)<input id="pw" type="password" autocomplete="current-password"></label><div class="r"><button class="ok" data-a="in">Se connecter</button><button data-a="up">Créer un compte</button></div><p id="amsg" role="status"></p></div>`;
 const fresh=d=>{const t=S.week[parse(d).getDay()]?'train':'rest';return{type:t,goal:[...S.goals[t]],pct:S.pct.map(x=>[...x]),items:[]}};
 const day=()=>S.days[date]||fresh(date),keep=()=>S.days[date]||(S.days[date]=fresh(date));
 const sum=l=>l.reduce((a,i)=>{const f=i.q/100;return[a[0]+i.v[0]*f,a[1]+i.v[1]*f,a[2]+i.v[2]*f,a[3]+i.kcal*f]},[0,0,0,0]);
@@ -35,6 +99,7 @@ const macros=(t,c)=>'<div class="m">'+[0,1,2].map(j=>`<div><small>${NM[j]}</smal
 const kleft=v=>`<span class="${n(v)<0?'o':''}">${n(Math.abs(v))} kcal ${n(v)<0?'dépassées':'restantes'}</span>`;
 function render(){const d=day(),c=sum(d.items);
  $('#app').innerHTML=`<div class="r"><button data-a="prev" aria-label="Jour précédent">‹</button><b>${parse(date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><button data-a="next" aria-label="Jour suivant">›</button></div>
+ <p style="text-align:center;margin:4px"><small id="st">${SY.sess?esc(state):'Non connecté : données sur cet appareil seulement'}</small></p>
  ${canSave?'':'<p class="o">Lecture des données impossible : rien ne sera enregistré.</p>'}
  <div class="r"><button class="ok" data-a="type">${d.type==='train'?'Entraînement':'Repos'} ⇄</button><button data-a="set">Réglages</button></div>
  <div class="b"><b style="font-size:24px">${kleft(kc(d.goal)-c[3])}</b><br><small>${n(c[3])} consommées sur ${n(kc(d.goal))}</small>${macros(d.goal,c)}</div><div class="grid">`+
@@ -78,7 +143,7 @@ function amount(m,food,k,idx){const d=day(),others=d.items.filter((_,i)=>i!==idx
  $('#q').oninput=e=>up(+e.target.value);$('#mi').onclick=()=>up(q-1);$('#pl').onclick=()=>up(q+1);up(q);
  $('#okb').onclick=()=>{const r=keep();if(idx===undefined){r.items.push({m,q,name:food.name,v:[...food.v],kcal:food.kcal});if(S.foods[k])S.foods[k].used=Date.now()}else r.items[idx].q=q;save();$('#dlg').close();render()}}
 function settings(){const row=(id,l,a)=>`<div class="b"><b>${l}</b><div class="m">${a.map((v,j)=>`<label><small>${NM[j]}</small><input id="${id}${j}" type="number" min="0" value="${v}"></label>`).join('')}</div></div>`;
- open(`<div class="r"><b>Réglages</b>${close}</div>${row('train','Entraînement (g)',S.goals.train)}${row('rest','Repos (g)',S.goals.rest)}${MAIN.map((m,k)=>row('p'+k,MEALS[m]+' (%)',S.pct[k])).join('')}
+ open(`<div class="r"><b>Réglages</b>${close}</div>${accountBox()}${row('train','Entraînement (g)',S.goals.train)}${row('rest','Repos (g)',S.goals.rest)}${MAIN.map((m,k)=>row('p'+k,MEALS[m]+' (%)',S.pct[k])).join('')}
  <div class="b"><b>Jours d’entraînement</b><br>${[1,2,3,4,5,6,0].map(i=>`<label style="display:inline-block;margin-right:12px"><input type="checkbox" id="w${i}" style="width:auto;min-height:20px" ${S.week[i]?'checked':''}> ${DAYS[i]}</label>`).join('')}</div>
  <button class="ok" data-a="ok" style="width:100%">Enregistrer</button><div class="r" style="margin-top:12px"><button data-a="exp">Exporter mes données</button><label>Importer<input type="file" id="imp" accept=".json"></label></div>`);
  $('#imp').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!o.goals||!o.days||!Array.isArray(o.foods))throw 0;if(!confirm('Remplacer toutes les données actuelles ?'))return;S=o;canSave=true;save();$('#dlg').close();render()}catch(x){alert('Ce fichier n’est pas une sauvegarde valide.')}}}
@@ -96,6 +161,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='set')return settings();else if(a==='ok')return apply();
  else if(a==='exp'){const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));u.download='nutri-sauvegarde-'+iso(new Date())+'.json';u.click();return}
  else if(a==='close')return $('#dlg').close();
+ else if(a==='in'||a==='up')return account(a);else if(a==='out')return logout();else if(a==='destroy')return destroy();else if(a==='sync'){$('#dlg').close();return sync()}
  render()});
-render();
+if(location.hash.includes('access_token')||location.hash.includes('error'))history.replaceState(null,'',location.pathname);
+render();sync();
+addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 </script></body></html>
