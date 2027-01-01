@@ -35,6 +35,25 @@ h3{font-size:15px;margin:0}h3 small{font-weight:400;font-size:12px;margin-left:4
 .sl input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:0}.sl input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0}
 .days{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.days label{margin:0}.days input{position:absolute;opacity:0;width:1px;min-height:0}.days span{display:block;padding:10px 12px;border-radius:12px;background:#30343b;color:var(--m)}.days input:checked+span{background:#1d6140;color:#fff;font-weight:700}.days input:focus-visible+span{outline:2px solid #fff}
 #ask button{width:100%;margin-top:8px}
+/* Relief et verre */
+:root{--t:#ffffff17;--edge:inset 0 1px 0 #ffffff30,inset 0 -1px 0 #0006}
+body{background:#0b0d12;min-height:100vh}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:radial-gradient(40% 30% at 12% 12%,#1fa56566,transparent 70%),radial-gradient(45% 35% at 95% 35%,#3a8fe055,transparent 70%),radial-gradient(45% 30% at 25% 85%,#8b5cf63d,transparent 70%),radial-gradient(30% 25% at 85% 95%,#c9822c33,transparent 70%)}
+.b,dialog,nav{-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid #ffffff1c}
+.b{background:linear-gradient(160deg,#ffffff1a,#ffffff08 55%,#ffffff05);border-radius:24px;box-shadow:var(--edge),0 12px 30px #0007}
+.b .b,dialog .b{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--edge),0 4px 12px #0005}
+.m div,.set{background:linear-gradient(160deg,#ffffff14,#ffffff08);box-shadow:var(--edge)}.set .m div{box-shadow:none;background:none}
+button,input:not([type=range]):not([type=checkbox]),select,textarea{background:linear-gradient(180deg,#ffffff24,#ffffff10);box-shadow:var(--edge),0 3px 8px #0005}
+button:active{box-shadow:inset 0 2px 6px #0008;transform:translateY(1px) scale(.97)}
+.ok,.days input:checked+span{background:linear-gradient(180deg,#2a8f5e,#17553a)}
+dialog{background:#1b1f27d9;box-shadow:var(--edge),0 30px 70px #000b}dialog::backdrop{background:#05060a99;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+nav{left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:6px;border-radius:26px;background:#1b1f27a6;box-shadow:var(--edge),0 14px 34px #000a}
+nav button,.seg button{box-shadow:none;background:transparent}nav button[aria-pressed=true],.seg button[aria-pressed=true]{background:linear-gradient(180deg,#ffffff33,#ffffff14);box-shadow:var(--edge),0 4px 10px #0006}
+nav button{border-radius:20px}
+.bar,.m i{height:6px;border-radius:3px;box-shadow:inset 0 1px 2px #0009}.bar u,.m i u{border-radius:3px;box-shadow:inset 0 1px 0 #ffffff66}
+.hero svg{filter:drop-shadow(0 8px 10px #0008)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.b,dialog,nav{background-color:#1a1d21}}
+@media (prefers-reduced-transparency:reduce){.b,dialog,nav{background:#1a1d21;-webkit-backdrop-filter:none;backdrop-filter:none}body::before{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 label{display:block;margin:8px 0}label input,label select{width:100%}textarea{width:100%;font:inherit;color:#fff;background:#25282d;border:0;border-radius:12px;padding:10px}
 dialog{background:var(--c);color:#fff;border:0;border-radius:18px;width:min(460px,96vw);max-height:92vh;padding:14px}
@@ -127,7 +146,7 @@ let seen={},next={};
 const from=(key,v)=>{if(!key)return v;next[key]=v;return seen[key]||0};
 const macros=(t,c,key)=>'<div class="m">'+[0,1,2].map(j=>{const f=ratio(c[j],t[j]),a=from(key&&key+j,f);return`<div><small>${NM[j]}</small>${left(t[j]-c[j])}<br><small>${n(c[j])} / ${n(t[j])} g</small><i><u style="width:${a*100}%;background:${COL[j]}" data-w="${f*100}"></u></i></div>`}).join('')+'</div>';
 function rings(t,c){return'<svg viewBox="0 0 180 180" role="img" aria-label="Avancement des macros">'+[78,63,48].map((r,j)=>{const C=2*Math.PI*r,f=ratio(c[j],t[j]),a=from('ring'+j,f);
-  return`<circle cx="90" cy="90" r="${r}" fill="none" stroke="var(--t)" stroke-width="11"/><circle class="arc" cx="90" cy="90" r="${r}" fill="none" stroke="${COL[j]}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-a)}" data-off="${C*(1-f)}" opacity="${f?1:0}" transform="rotate(-90 90 90)"/>`}).join('')+'</svg>'}
+  return`<circle cx="90" cy="90" r="${r}" fill="none" stroke="var(--t)" stroke-width="11"/><circle class="arc" cx="90" cy="90" r="${r}" fill="none" stroke="${COL[j]}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-a)}" data-off="${C*(1-f)}" opacity="${f?1:0}" transform="rotate(-90 90 90)" style="filter:drop-shadow(0 0 5px ${COL[j]})"/>`}).join('')+'</svg>'}
 function play(){document.body.getBoundingClientRect();document.querySelectorAll('#app [data-off]').forEach(e=>e.style.strokeDashoffset=e.dataset.off);document.querySelectorAll('#app [data-w]').forEach(e=>e.style.width=e.dataset.w+'%');seen=next;next={}}
 const kleft=v=>`<span class="${n(v)<0?'o':''}">${n(Math.abs(v))} kcal ${n(v)<0?'dépassées':'restantes'}</span>`;
 // Une collation est déduite des repas qui suivent le dernier repas principal saisi.
@@ -181,7 +200,7 @@ function render(){
  $('#app').innerHTML=`<div class="r"><button data-a="prev" aria-label="Jour précédent">‹</button><b style="font-size:18px">${parse(date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><button data-a="next" aria-label="Jour suivant">›</button></div>
   <p style="text-align:center;margin:4px"><small id="st">${SY.sess?esc(state):'Non connecté : données sur cet appareil seulement'}</small></p>
   ${canSave?'':'<p class="o">Lecture des données impossible : rien ne sera enregistré.</p>'}
-  <div class="r"><button class="ok" data-a="type">${d.type==='train'?'Entraînement':'Repos'} ⇄</button><span class="r"><button data-a="account">${SY.sess?'Compte':'Se connecter'}</button><button data-a="set">Réglages</button></span></div>
+  <div class="r"><button class="ok" data-a="type">${d.type==='train'?'Entraînement':'Repos'} ⇄</button><span class="r"><button data-a="account">${SY.sess?'Compte':'Connexion'}</button><button data-a="set">Réglages</button></span></div>
   ${proposalCard()}${d.cut?`<p><small>Compensation : ${n(d.cut)} g de glucides en moins aujourd’hui.</small></p>`:''}${d.items.some(i=>i.est)?'<p><small>Journée estimée</small></p>':''}
   <div class="b"><div style="text-align:center"><b style="font-size:36px;font-weight:800" class="${n(rest)<0?'o':''}">${n(Math.abs(rest))} kcal</b><br><small>${n(rest)<0?'dépassées':'restantes'} : ${n(c[3])} consommées sur ${n(kc(d.goal))}</small></div>
   <div class="hero">${rings(d.goal,c)}<div class="leg">${[0,1,2].map(j=>{const r=d.goal[j]-c[j];return`<div><span class="dot" style="background:${COL[j]}"></span><small>${NM[j]}</small><br><b class="${n(r)<0?'o':''}">${n(Math.abs(r))} g</b> <small>${n(r)<0?'dépassés':'restants'}</small><br><small>${n(c[j])} / ${n(d.goal[j])} g</small></div>`}).join('')}</div></div></div><div class="grid">`+
