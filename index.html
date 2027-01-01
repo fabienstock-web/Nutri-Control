@@ -93,6 +93,8 @@ dialog::backdrop{background:#000a}
 .themes s{position:absolute;left:14px;right:14px;bottom:9px;height:13px;border-radius:7px;background:linear-gradient(180deg,var(--a1),var(--a2))}
 /* Nuit : halos atténués */
 :root:not(.light) body::before{opacity:.55}
+nav[hidden]{display:none}body.gate{padding-left:0;padding-bottom:env(safe-area-inset-bottom)}
+.gatebox{max-width:420px;margin:6vh auto 0;text-align:center}.gatebox img{border-radius:20px}.gatebox h1{margin:12px 0 0;font-size:28px}.gatebox .b{text-align:left;margin-top:18px}.gatebox .b>b{display:none}.gatebox .r button{flex:1}
 /* Thèmes clairs */
 :root.light{color-scheme:light;--t:#0000001a;--m:#4c535c;--c:#ffffff;--ink:#16181b;--gr1:#00000026;--gr2:#ffffff;--gr3:#0000000f;--gr4:#0000001f;--gr5:#ffffff;--edge:inset 0 1px 0 #ffffffcc,inset 0 -1px 0 #0000000f}
 .light body,.light button,.light input,.light select,.light textarea,.light dialog{color:#16181b}
@@ -119,16 +121,20 @@ const CIQUAL=[["Dessert (aliment moyen)",4.4,32.9,11.3,255],["Salade de museau d
 const KEY='nutri1',MEALS=['Petit-déjeuner','Collation','Déjeuner','Collation','Dîner','Collation'],MAIN=[0,2,4],SNACK=[1,3,5],NM=['Protéines','Glucides','Lipides'],DAYS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),n=v=>Math.round(v),kc=a=>4*a[0]+4*a[1]+9*a[2];
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),parse=s=>new Date(s+'T12:00');
-let S={goals:{train:[170,198,70],rest:[170,198,70]},week:[0,1,1,0,1,1,0],pct:[[30,30,30],[40,40,40],[30,30,30]],foods:[],days:{},adj:{},body:{},meals:{},seche:{},supps:{creatine:{name:'Créatine',dose:'',unit:'g',from:'',to:''}},taken:{}},canSave=true,date=iso(new Date());
+let S={goals:{train:[0,0,0],rest:[0,0,0]},target:0,week:[0,1,1,0,1,1,0],pct:[[30,30,30],[40,40,40],[30,30,30]],foods:[],days:{},adj:{},body:{},meals:{},seche:{},supps:{},taken:{}},canSave=true,date=iso(new Date());
 const DEF=JSON.stringify(S),SKEY='nutri-sync';
 try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){canSave=false}
 const complete=()=>{S.adj=S.adj||{};S.body=S.body||{};S.meals=S.meals||{};S.seche=S.seche||{};S.supps=S.supps||{creatine:{name:'Créatine',dose:'',unit:'g',from:'',to:''}};S.taken=S.taken||{}};complete();
+// Appareil sans compte et sans aucune saisie, resté sur les anciens objectifs d'exemple : repart de zéro.
+const untouched=()=>J0(S.goals)===J0({train:[170,198,70],rest:[170,198,70]})&&!(S.foods||[]).length&&!Object.keys(S.body).length&&!Object.keys(S.meals).length&&!Object.keys(S.taken).length&&!Object.values(S.days).some(d=>d.items.length)&&Object.keys(S.supps).every(k=>k==='creatine'&&!S.supps[k].dose);
+const J0=JSON.stringify;
 function store(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){alert('Enregistrement impossible : exporte tes données depuis les réglages.')}}
 function save(){edits++;SY.dirty=true;store();clearTimeout(timer);timer=setTimeout(sync,1200)}
 // Comptes et synchronisation (Supabase). La clé publishable est publique : la sécurité vient des règles RLS.
 const API='https://othztetusfywhwbtarbm.supabase.co',PUB='sb_publishable_ytABC-WOX0EQq6xF7Al5dw_xZ9-lLno';
 let SY={},timer,edits=0,busy=false,state='';
 try{SY=JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){}
+if(!SY.uid&&untouched()){S=JSON.parse(DEF);store()}
 async function call(path,{method='GET',body,token,prefer}={}){
  const h={apikey:PUB,'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;if(prefer)h.Prefer=prefer;
  const r=await fetch(API+path,{method,headers:h,body:body&&JSON.stringify(body),signal:AbortSignal.timeout(15000)}),t=await r.text(),j=t?JSON.parse(t):null;
@@ -147,7 +153,7 @@ function mergeList(b,l,r){const count=a=>a.reduce((m,x)=>m.set(J(x),(m.get(J(x))
  return out}
 function mergeMap(b={},l={},r={}){const o={};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=pickv(b[k],l[k],r[k]);if(v!==undefined)o[k]=v}return o}
 function merge(b,l,r){const byName=a=>new Map(a.map(f=>[f.name,f])),B=byName(b.foods),L=byName(l.foods),R=byName(r.foods);
- const out={auto:pickv(b.auto,l.auto,r.auto),theme:pickv(b.theme,l.theme,r.theme),supps:mergeMap(b.supps,l.supps,r.supps),taken:mergeMap(b.taken,l.taken,r.taken),seche:pickv(b.seche,l.seche,r.seche),meals:mergeMap(b.meals,l.meals,r.meals),adj:mergeMap(b.adj,l.adj,r.adj),body:mergeMap(b.body,l.body,r.body),goals:pickv(b.goals,l.goals,r.goals),week:pickv(b.week,l.week,r.week),pct:pickv(b.pct,l.pct,r.pct),days:{},
+ const out={target:pickv(b.target,l.target,r.target),auto:pickv(b.auto,l.auto,r.auto),theme:pickv(b.theme,l.theme,r.theme),supps:mergeMap(b.supps,l.supps,r.supps),taken:mergeMap(b.taken,l.taken,r.taken),seche:pickv(b.seche,l.seche,r.seche),meals:mergeMap(b.meals,l.meals,r.meals),adj:mergeMap(b.adj,l.adj,r.adj),body:mergeMap(b.body,l.body,r.body),goals:pickv(b.goals,l.goals,r.goals),week:pickv(b.week,l.week,r.week),pct:pickv(b.pct,l.pct,r.pct),days:{},
   foods:[...new Set([...R.keys(),...L.keys()])].map(n=>!L.has(n)?R.get(n):!R.has(n)?L.get(n):pickv(B.get(n),L.get(n),R.get(n)))};
  for(const d of new Set([...Object.keys(r.days),...Object.keys(l.days)])){const x=b.days[d],y=l.days[d],z=r.days[d];
   if(!y||!z){out.days[d]=y||z;continue}
@@ -167,7 +173,7 @@ async function sync(){if(!SY.sess)return;if(busy||$('#dlg').open){clearTimeout(t
    if(SY.dirty){clearTimeout(timer);timer=setTimeout(sync,1500)}}
   status(SY.dirty?'À synchroniser':'Synchronisé')
  }catch(e){status(SY.sess?'Non synchronisé, nouvel essai plus tard':'Session expirée : reconnecte-toi');if(e===0){clearTimeout(timer);timer=setTimeout(sync,3000)}}
- busy=false}
+ busy=false;if(!SY.sess)render()}
 function wipe(){S=JSON.parse(DEF);SY={};store()}
 const FR={invalid_credentials:'E-mail ou mot de passe incorrect.',email_not_confirmed:'Confirme d’abord ton adresse grâce à l’e-mail reçu.',user_already_exists:'Un compte existe déjà avec cet e-mail.',weak_password:'Mot de passe trop faible.',over_email_send_rate_limit:'Trop d’e-mails envoyés. Réessaie dans une heure.'};
 async function account(kind){const email=$('#mail').value.trim(),password=$('#pw').value,msg=$('#amsg');
@@ -202,7 +208,7 @@ let seen={},next={};
 const from=(key,v)=>{if(!key)return v;next[key]=v;return seen[key]||0};
 const macros=(t,c,key)=>'<div class="m">'+[0,1,2].map(j=>{const f=ratio(c[j],t[j]),a=from(key&&key+j,f);return`<div><small>${NM[j]}</small>${left(t[j]-c[j])}<br><small>${n(c[j])} / ${n(t[j])} g</small><i><u style="width:${a*100}%;background:${COL[j]};color:${COL[j]}" data-w="${f*100}"></u></i></div>`}).join('')+'</div>';
 // Glucides et lipides passent au rouge dès que leur objectif est dépassé.
-const tint=(j,t,c)=>j>0&&n(t[j]-c[j])<0?'#e5383b':COL[j];
+const tint=(j,t,c)=>j>0&&t[j]>0&&n(t[j]-c[j])<0?'#e5383b':COL[j];
 function rings(t,c){return'<svg viewBox="0 0 180 180" role="img" aria-label="Avancement des macros">'+[78,63,48].map((r,j)=>{const C=2*Math.PI*r,f=ratio(c[j],t[j]),a=from('ring'+j,f);const col=tint(j,t,c);
   const o=(rr,w,col)=>`<circle cx="90" cy="90" r="${rr}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
   // Tube en relief : des traits superposés, du bord sombre au reflet clair.
@@ -219,7 +225,7 @@ const short=d=>parse(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}
 function eff(k){const d=S.days[k]||fresh(k),a=S.adj[monday(k)];
  return a&&a.ok&&k>=a.from?{...d,cut:d.goal[1]*a.f,goal:[d.goal[0],d.goal[1]*(1-a.f),d.goal[2]]}:d}
 function week(start){const days=[0,1,2,3,4,5,6].map(i=>addDays(start,i));let budget=0,eaten=0,excess=0,filled=0;
- for(const k of days){const d=eff(k),b=kc(d.goal),c=sum(d.items)[3];budget+=b;eaten+=c;if(d.items.length){filled++;excess+=c-b}}
+ for(const k of days){const d=eff(k),b=kc(d.goal),c=sum(d.items)[3];budget+=b;eaten+=c;if(d.items.length){filled++;if(b)excess+=c-b}}
  return{days,budget,eaten,excess,filled}}
 // Proposition pour la semaine en cours, d'après la semaine précédente. 10 % des glucides au maximum.
 function proposal(){const today=iso(new Date()),start=monday(today);if(S.adj[start])return null;
@@ -256,12 +262,18 @@ function weighReminder(){const today=iso(new Date()),friday=addDays(monday(today
  $('#wf').onsubmit=e=>{e.preventDefault();S.body[today]={...S.body[today],w:+e.target.elements.w.value};save();render();open(`<div class="r"><b>Pesée enregistrée</b>${close}</div>${recap()}`)};
  return true}
 // Rappel de saisie manquante : hier vide, ou aujourd'hui vide après 21 h. Une fois par jour.
-function reminder(){if(weighReminder())return;const now=new Date(),today=iso(now),y=addDays(today,-1),empty=k=>!S.days[k]?.items.length;
+function reminder(){if(!SY.sess||weighReminder())return;const now=new Date(),today=iso(now),y=addDays(today,-1),empty=k=>!S.days[k]?.items.length;
  const k=empty(y)&&Object.keys(S.days).some(x=>x<y&&!empty(x))?y:now.getHours()>=21&&empty(today)?today:null;
  try{if(!k||$('#dlg').open||localStorage.getItem('nutri-rappel')===today+k)return;localStorage.setItem('nutri-rappel',today+k)}catch(e){return}
  open(`<p><b>Attention, les calories n’ont pas été entrées, ton suivi va être biaisé.</b></p><p><small>Jour concerné : ${short(k)}</small></p><div class="r"><button class="ok" data-a="est" data-d="${k}">Estimer avec une IA</button><button data-a="goto" data-d="${k}">Saisir les aliments</button>${close}</div>`)}
 let view='day',range=28,fresh_=true;const opened={};
+// Sans connexion : seul l'écran de connexion est visible. Les données de l'appareil restent enregistrées.
+function gate(){theme();view='day';$('#nav').hidden=true;document.body.classList.add('gate');
+ $('#app').innerHTML=`<div class="gatebox"><img src="icon-180.png" alt="" width="84" height="84"><h1>Nutri Control</h1><p><small>Connecte-toi ou crée un compte pour continuer.</small></p>${accountBox()}</div>`;
+ $('#pw').onkeydown=e=>{if(e.key==='Enter')account('in')}}
 function render(){
+ if(!SY.sess){if($('#dlg').open)$('#dlg').close();if(!$('#mail'))gate();else theme();return}
+ $('#nav').hidden=false;document.body.classList.remove('gate');
  $('#nav').innerHTML=[['day','Aujourd’hui'],['graph','Courbes']].map(([v,l])=>`<button data-a="view" data-v="${v}" aria-pressed="${view===v}">${l}</button>`).join('')
   +`<hr class="side">`+[['week','Semaine'],['body','Mensurations'],['est','Estimer avec une IA']].map(([a,l])=>`<button class="side" data-a="${a}" data-d="${date}">${l}</button>`).join('')
   +`<hr class="side"><button class="side" data-a="account">${SY.sess?'Compte':'Connexion'}</button><button class="side" data-a="set">Réglages</button>`;
@@ -273,7 +285,7 @@ function render(){
   ${canSave?'':'<p class="o">Lecture des données impossible : rien ne sera enregistré.</p>'}
   <div class="r"><button class="ok" data-a="type">${d.type==='train'?'Entraînement':'Repos'} ⇄</button><span class="r phone"><button data-a="account">${SY.sess?'Compte':'Connexion'}</button><button data-a="set">Réglages</button></span></div>
   ${suppBand()}
-  ${proposalCard()}${cutCard()}${d.cut?`<p><small>Compensation : ${n(d.cut)} g de glucides en moins aujourd’hui.</small></p>`:''}${d.items.some(i=>i.est)?'<p><small>Journée estimée</small></p>':''}
+  ${kc(d.goal)?'':'<div class="b" style="text-align:center"><p>Aucun objectif pour le moment.</p><button class="ok" data-a="set">Saisir mes objectifs</button></div>'}${proposalCard()}${cutCard()}${d.cut?`<p><small>Compensation : ${n(d.cut)} g de glucides en moins aujourd’hui.</small></p>`:''}${d.items.some(i=>i.est)?'<p><small>Journée estimée</small></p>':''}
   <div class="b"><div style="text-align:center"><b style="font-size:36px;font-weight:800" class="${n(rest)<0?'o':''}">${n(Math.abs(rest))} kcal</b><br><small>${n(rest)<0?'dépassées':'restantes'} : ${n(c[3])} consommées sur ${n(kc(d.goal))}</small></div>
   <div class="hero">${rings(d.goal,c)}<div class="leg">${[0,1,2].map(j=>{const r=d.goal[j]-c[j];return`<div><span class="dot" style="background:${tint(j,d.goal,c)}"></span><small>${NM[j]}</small><br><b class="${n(r)<0?'o':''}">${n(Math.abs(r))} g</b> <small>${n(r)<0?'dépassés':'restants'}</small><br><small>${n(c[j])} / ${n(d.goal[j])} g</small></div>`}).join('')}</div></div></div><div class="grid">`+
   [0,2,1,4].map(m=>{const name=MEALS[m],l=d.items.filter(i=>m===1?SNACK.includes(i.m):i.m===m),t=target(d,m),s=sum(l),isOpen=opened[date+m]??m===current;
@@ -513,11 +525,18 @@ function lookView(){const tab=lookTab||(THEMES[themeId()][11]?'jour':'nuit');con
  $('#auto').onchange=e=>{const id=themeId();if(e.target.checked)S.auto={light:THEMES[id][11]?id:'neige',dark:THEMES[id][11]?'nuit':id};else{S.theme=id;S.auto=false}save();render();lookView()}}
 function accountView(){open(`<div class="r"><b>Compte</b>${close}</div>${accountBox()}`)}
 const unit=t=>`<small>(en ${t})</small>`;
-function settings(){const fields=(id,a,max)=>`<div class="m">${a.map((v,j)=>`<div><label><small>${NM[j]}</small><input id="${id}${j}" type="number" inputmode="numeric" min="0" ${max?'max="100"':''} value="${v}"></label></div>`).join('')}</div>`;
+const CUTS=[0,5,10,15,20,25,30,40,50];
+// La cible saisie est gardée tant qu'elle correspond aux macros (les grammes sont arrondis).
+const kcalCible=()=>S.target&&Math.abs(kc(S.goals.train)-S.target)<=4?S.target:n(kc(S.goals.train));
+const restCut=()=>{const[t,r]=[S.goals.train,S.goals.rest],x=CUTS.find(x=>r[0]===t[0]&&r[2]===t[2]&&r[1]===n(t[1]*(1-x/100)));return x===undefined?'':x};
+function settings(){const fields=(id,a,max)=>`<div class="m">${a.map((v,j)=>`<div><label><small>${NM[j]}</small><input id="${id}${j}" type="number" inputmode="numeric" min="0" ${max?'max="100"':''} value="${max||v?v:''}" placeholder="0"></label></div>`).join('')}</div>`;
   open(`<div class="r"><b style="font-size:18px">Réglages</b>${close}</div>
   <button data-a="look" style="width:100%;margin-top:12px;text-align:left">Apparence ›</button>
   <button data-a="supps" style="width:100%;margin-top:12px;text-align:left">Compléments alimentaires ›</button>
-  ${[['train','Entraînement'],['rest','Repos']].map(([id,l])=>`<div class="b set"><div class="r"><h3>${l} ${unit('grammes')}</h3><small id="k-${id}"></small></div>${fields(id,S.goals[id])}</div>`).join('')}
+  <div class="b set"><div class="r"><h3>Entraînement ${unit('grammes')}</h3><small id="k-train"></small></div>
+   <label>Calories cible<input id="cible" type="number" inputmode="numeric" min="0" placeholder="ex. 2100" value="${kcalCible()||''}"></label><small id="cible-msg">Saisis tes calories, protéines et lipides : les glucides prennent le reste.</small>${fields('train',S.goals.train)}</div>
+  <div class="b set"><div class="r"><h3>Repos ${unit('grammes')}</h3><small id="k-rest"></small></div>
+   <label>Glucides en moins les jours sans entraînement<select id="moins">${[...CUTS.map(x=>`<option value="${x}" ${x===restCut()?'selected':''}>${x?'− '+x+' %':'Aucun (0 %)'}</option>`),`<option value="" ${restCut()===''?'selected':''}>Saisie manuelle</option>`].join('')}</select></label>${fields('rest',S.goals.rest)}</div>
   <p><b>Répartition par repas</b></p>
   ${MAIN.map((m,k)=>`<div class="b set"><h3>${MEALS[m]} ${unit('pourcentage')}</h3><div class="sl"><input type="range" id="s${k}" min="0" max="100" aria-label="${MEALS[m]} : les trois macros au même pourcentage"><output id="o${k}"></output></div>${fields('p'+k,S.pct[k],true)}</div>`).join('')}
   <p id="tot" role="status"></p>
@@ -545,11 +564,20 @@ function split(){const inp=(k,j)=>$('#p'+k+j),get=()=>[0,1,2].map(k=>[0,1,2].map
   dlg.showModal()};
  const same=v=>v[0]===v[1]&&v[1]===v[2]?v[0]+' %':v.join(' / ')+' %';
  [0,1,2].forEach(k=>{const r=$('#s'+k);r.oninput=()=>{[0,1,2].forEach(j=>inp(k,j).value=r.value);show()};r.onchange=()=>check(k);[0,1,2].forEach(j=>inp(k,j).onchange=()=>check(k))});
- ['train','rest'].forEach(id=>[0,1,2].forEach(j=>$('#'+id+j).oninput=kcal));
+ goalFields(kcal);
  kcal();show()}
+// Calories cible → glucides ; jours de repos déduits du pourcentage choisi.
+function goalFields(kcal){const el=(id,j)=>$('#'+id+j),val=(id,j)=>+el(id,j).value||0,cible=$('#cible'),moins=$('#moins'),msg=$('#cible-msg'),aide=msg.textContent;
+ const rest=()=>{const manual=moins.value==='';[0,1,2].forEach(j=>el('rest',j).readOnly=!manual);
+  if(!manual)[0,1,2].forEach(j=>el('rest',j).value=(j===1?n(val('train',1)*(1-moins.value/100)):val('train',j))||'');kcal()};
+ const carbs=()=>{const t=+cible.value||0;if(!t)return rest();const left=t-4*val('train',0)-9*val('train',2);
+  el('train',1).value=Math.max(0,n(left/4))||'';msg.textContent=left<0?'Les protéines et les lipides dépassent déjà la cible.':aide;msg.className=left<0?'o':'';rest()};
+ cible.oninput=carbs;el('train',0).oninput=el('train',2).oninput=carbs;
+ el('train',1).oninput=()=>{cible.value=n(kc([0,1,2].map(j=>val('train',j))))||'';rest()};
+ moins.onchange=rest;[0,1,2].forEach(j=>el('rest',j).oninput=kcal);rest()}
 function apply(){const g=id=>[0,1,2].map(j=>+$('#'+id+j).value),p=MAIN.map((_,k)=>g('p'+k));
  if([0,1,2].some(j=>p[0][j]+p[1][j]+p[2][j]!==100))return alert('Chaque macro doit totaliser 100 % sur les trois repas.');
- S.goals={train:g('train'),rest:g('rest')};S.pct=p;S.week=[0,1,2,3,4,5,6].map(i=>+$('#w'+i).checked);
+ S.goals={train:g('train'),rest:g('rest')};S.target=+$('#cible').value||0;S.pct=p;S.week=[0,1,2,3,4,5,6].map(i=>+$('#w'+i).checked);
  const today=iso(new Date());for(const k in S.days)if(k>=today)S.days[k]={...fresh(k),items:S.days[k].items};save();$('#dlg').close();render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a}=b.dataset,m=+b.dataset.m,i=+b.dataset.i,k=b.dataset.k===undefined?-1:+b.dataset.k;
  if(a==='prev'||a==='next'){const x=parse(date);x.setDate(x.getDate()+(a==='next'?1:-1));date=iso(x)}
