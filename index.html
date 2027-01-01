@@ -140,7 +140,7 @@ body.resting main{padding-top:124px}
 .gcard:has(.gimg){padding-left:90px;min-height:76px}.gimg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:68px;height:56px;object-fit:cover;border-radius:12px;background:#fff}
 .gbig{display:block;width:100%;height:120px;object-fit:contain;background:#fff;border-radius:20px;margin-top:10px}
 #ll .gimg,.gimg{object-fit:cover}dialog .gcard{margin:6px 0}
-.goal{color:var(--g)}.vol{display:grid;grid-template-columns:120px 1fr 28px;align-items:center;gap:10px;margin-top:8px}.vol i{display:block;height:8px;border-radius:9px;background:var(--t);overflow:hidden}.vol u{display:block;height:100%;text-decoration:none}.vol small:last-child{text-align:right}
+.goal{color:var(--g)}.gtop{margin:6px 0;padding:10px 12px}.gline{display:grid;grid-template-columns:30px 1fr auto 34px;gap:10px;align-items:center;min-height:38px}.gline .goal{font-size:18px}.gline.now .gn{box-shadow:0 0 0 2px var(--g)}.gline button{min-height:34px;padding:0;width:34px}.gtop .gsel{min-height:56px}.vol{display:grid;grid-template-columns:120px 1fr 28px;align-items:center;gap:10px;margin-top:8px}.vol i{display:block;height:8px;border-radius:9px;background:var(--t);overflow:hidden}.vol u{display:block;height:100%;text-decoration:none}.vol small:last-child{text-align:right}
 #app:has(.gform){padding-bottom:110px}
 /* iPhone : pas de zoom automatique sur les champs (16 px mini) ni au double appui. */
 html{-webkit-text-size-adjust:100%;touch-action:manipulation}body,button{touch-action:manipulation}
@@ -768,12 +768,17 @@ function gym(){needLib();theme();const app=$('#app'),today=iso(new Date()),p=S.g
  if(gymDraft?.key!==key){const base=light?{r:e.lo,w:light}:obj.sets[i]||done[i-1]||obj.sets[obj.sets.length-1];gymDraft={key,r:base?base.r:e.hi,w:base?base.w:e.w||0}}
  const field=(f,label)=>`<div class="gfield"><small>${label}</small><button class="gsel" data-a="gpick" data-f="${f}" aria-haspopup="listbox" aria-label="${label}"><b id="v${f}">${num(gymDraft[f])}</b><span>▾</span></button><input type="hidden" id="g${f}" value="${gymDraft[f]}"></div>`;
  app.innerHTML=`<div class="r"><button data-a="gback" aria-label="Retour">‹</button><b style="font-size:18px;text-align:center">${esc(e.n)}</b><button data-a="gedit" aria-label="Modifier l’exercice">⋯</button></div>
-  ${thumb(e,'gbig')}<div class="b"><b>Programme prescrit</b><br>${e.s} séries de ${reps(e)} · repos ${e.rest} s${e.w?' · charge de départ '+num(e.w)+' kg':''}</div>
-  ${advice(e,obj,fail,today)}<div class="b">${Array.from({length:Math.max(e.s,i)},(_,k)=>`<div class="r gset ${k===i?'now':''}" style="flex-wrap:nowrap"><span class="gn ${done[k]?'ok':''}">${k+1}</span><span style="flex:1">${done[k]?`<b>${setLabel(done[k])}</b>`:obj.sets[k]?`<small>Objectif</small><br><b class="goal">${setLabel({...obj.sets[k],u:e.t?'s':'x'})}</b><br><small>prescrit : ${reps(e)}</small>${fail&&k===e.s-1?' <small>· échec</small>':''}`:`<small>${e.lo===e.hi?e.hi:e.lo+'-'+e.hi}${e.t?' s':' rép.'}</small>`}</span><small style="text-align:right">${past.map(d=>{const s=parseSets(S.gym.log[d][e.n])[k];return s?short(d)+' : '+setLabel(s):''}).filter(Boolean).join('<br>')}</small>${done[k]?`<button data-a="gundo" data-i="${k}" aria-label="Supprimer la série ${k+1}">✕</button>`:''}</div>`).join('')}</div>
-  ${tip?`<p style="margin:6px"><b>${tip}</b></p>`:''}
-  <div class="b gform"><div class="gfields">${field('r',e.t?'Secondes':'Répétitions')}${field('w','Charge (kg)')}</div>
+  <div class="b gtop"><small>Prescrit : <b>${e.s} × ${reps(e)}</b> · repos ${e.rest} s</small>
+   ${Array.from({length:Math.max(e.s,i)},(_,k)=>{const old=prev[k],g=obj.sets[k]||obj.sets[obj.sets.length-1];return`<div class="gline ${k===i?'now':''}"><span class="gn ${done[k]?'ok':''}">${k+1}</span><span>${done[k]?`<b>${setLabel(done[k])}</b>`:g?`<b class="goal">${setLabel({...g,u:e.t?'s':'x'})}</b>`:reps(e)}</span><small>${old?'avant : '+setLabel(old):''}</small>${done[k]?`<button data-a="gundo" data-i="${k}" aria-label="Supprimer la série ${k+1}">✕</button>`:'<i></i>'}</div>`}).join('')}</div>
+  <div class="b gform gtop">
+   ${tip?`<p style="margin:0 0 8px"><b>${tip}</b></p>`:fail&&i===e.s-1?`<p style="margin:0 0 8px"><b>${fail}</b></p>`:''}
+   <div class="gfields">${field('r',e.t?'Secondes':'Répétitions')}${field('w','Charge (kg)')}</div>
    <button class="ok" data-a="gok" style="width:100%;margin-top:10px">Valider la série ${i+1}</button>
    <div class="r" style="margin-top:8px">${gymX>0?'<button data-a="gmove" data-v="-1">‹ Précédent</button>':'<span></span>'}${gymX<p.ex.length-1?'<button data-a="gmove" data-v="1">Suivant ›</button>':'<button data-a="gback">Terminer</button>'}</div></div>
+  ${past.length?`<div class="b"><b>Historique</b>${past.map(d=>`<div class="r" style="margin-top:8px;flex-wrap:nowrap;align-items:flex-start"><small style="flex:none">${short(d)}</small><small style="text-align:right">${parseSets(S.gym.log[d][e.n]).map(setLabel).join(' · ')}</small></div>`).join('')}</div>`:''}
+  ${advice(e,obj,fail,today)}
+  ${thumb(e,'gbig')}
+  ${e.w?`<p style="margin:6px"><small>Charge de départ du programme : ${num(e.w)} kg</small></p>`:''}
   ${gymChart(e)}`;}
 function gymChart(e){const since=gymRange?addDays(iso(new Date()),-gymRange):'';
  const pts=history(e.n).reverse().filter(d=>d>=since).map(d=>{const l=parseSets(S.gym.log[d][e.n]);return[d,Math.max(...l.map(s=>e.t?s.r:s.w))]});
@@ -841,9 +846,9 @@ function mergeGym(b,l,r){const empty={plan:{},log:{},done:{}};b=b||empty;l=l||em
  for(const d of new Set([...Object.keys(r.log),...Object.keys(l.log)])){const v=mergeMap(b.log[d],l.log[d],r.log[d]);if(Object.keys(v).length)log[d]=v}
  return{plan:mergeMap(b.plan,l.plan,r.plan),log,done:mergeMap(b.done,l.done,r.done)}}
 function gymClick(a,b){const p=S.gym.plan[gymS];
- if(a==='gs'){gymS=b.dataset.id;gymX=null}else if(a==='gx')gymX=+b.dataset.i;
+ if(a==='gs'){gymS=b.dataset.id;gymX=null}else if(a==='gx'){gymX=+b.dataset.i;scrollTo(0,0)}
  else if(a==='gback'){if(gymX!==null)gymX=null;else gymS=null}
- else if(a==='gmove')gymX+=+b.dataset.v;
+ else if(a==='gmove'){gymX+=+b.dataset.v;scrollTo(0,0)}
  else if(a==='gpick')return openPick(b);
  else if(a==='gok')return gymValidate();
  else if(a==='gundo'){if(!confirm('Supprimer cette série ?'))return;const today=iso(new Date()),e=p.ex[gymX],l=parseSets(S.gym.log[today][e.n]);l.splice(+b.dataset.i,1);
