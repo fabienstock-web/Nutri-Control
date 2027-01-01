@@ -74,7 +74,11 @@ video{width:100%;max-height:45vh;border-radius:16px;background:#000;object-fit:c
 .items .r{flex-wrap:nowrap;gap:4px}.items .r+.r{border-top:1px solid #ffffff12}
 .items button{background:none;box-shadow:none;border-radius:10px;padding:8px 6px}.items button[data-a=edit]{flex:1;text-align:left}.items button[data-a=del]{color:var(--m);min-width:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border-radius:22px}
-.crea{border-radius:24px;padding:0 24px;font-weight:700;transition:background .3s,transform .12s}.crea[aria-pressed=true]{background:linear-gradient(180deg,#34d17f,#1d7a4b);box-shadow:var(--edge),0 0 12px #34d17f66}
+.band{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding:4px 2px;justify-content:safe center}
+.band button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:76px;max-width:96px;background:none;box-shadow:none;padding:2px}
+.band i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;font-style:normal;font-weight:800;font-size:18px;background:radial-gradient(circle at 35% 30%,#ffffff45,#ffffff12 55%,#00000040);box-shadow:var(--edge),0 4px 10px #0007;transition:background .3s}
+.band button[aria-pressed=true] i{background:radial-gradient(circle at 35% 30%,#a5ffd0,#34d17f 45%,#14603a);box-shadow:0 0 8px #34d17f66,0 4px 10px #0007}
+.band span{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.band small{font-size:11px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 label{display:block;margin:8px 0}label input,label select{width:100%}textarea{width:100%;font:inherit;color:#fff;background:#25282d;border:0;border-radius:12px;padding:10px}
 dialog{background:var(--c);color:#fff;border:0;border-radius:18px;width:min(460px,96vw);max-height:92vh;padding:14px}
@@ -84,10 +88,10 @@ const CIQUAL=[["Dessert (aliment moyen)",4.4,32.9,11.3,255],["Salade de museau d
 const KEY='nutri1',MEALS=['Petit-déjeuner','Collation','Déjeuner','Collation','Dîner','Collation'],MAIN=[0,2,4],SNACK=[1,3,5],NM=['Protéines','Glucides','Lipides'],DAYS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),n=v=>Math.round(v),kc=a=>4*a[0]+4*a[1]+9*a[2];
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),parse=s=>new Date(s+'T12:00');
-let S={goals:{train:[170,198,70],rest:[170,198,70]},week:[0,1,1,0,1,1,0],pct:[[30,30,30],[40,40,40],[30,30,30]],foods:[],days:{},adj:{},body:{},meals:{},seche:{},crea:{}},canSave=true,date=iso(new Date());
+let S={goals:{train:[170,198,70],rest:[170,198,70]},week:[0,1,1,0,1,1,0],pct:[[30,30,30],[40,40,40],[30,30,30]],foods:[],days:{},adj:{},body:{},meals:{},seche:{},supps:{creatine:{name:'Créatine',dose:'',unit:'g',from:'',to:''}},taken:{}},canSave=true,date=iso(new Date());
 const DEF=JSON.stringify(S),SKEY='nutri-sync';
 try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){canSave=false}
-const complete=()=>{S.adj=S.adj||{};S.body=S.body||{};S.meals=S.meals||{};S.seche=S.seche||{};S.crea=S.crea||{}};complete();
+const complete=()=>{S.adj=S.adj||{};S.body=S.body||{};S.meals=S.meals||{};S.seche=S.seche||{};S.supps=S.supps||{creatine:{name:'Créatine',dose:'',unit:'g',from:'',to:''}};S.taken=S.taken||{}};complete();
 function store(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){alert('Enregistrement impossible : exporte tes données depuis les réglages.')}}
 function save(){edits++;SY.dirty=true;store();clearTimeout(timer);timer=setTimeout(sync,1200)}
 // Comptes et synchronisation (Supabase). La clé publishable est publique : la sécurité vient des règles RLS.
@@ -112,7 +116,7 @@ function mergeList(b,l,r){const count=a=>a.reduce((m,x)=>m.set(J(x),(m.get(J(x))
  return out}
 function mergeMap(b={},l={},r={}){const o={};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=pickv(b[k],l[k],r[k]);if(v!==undefined)o[k]=v}return o}
 function merge(b,l,r){const byName=a=>new Map(a.map(f=>[f.name,f])),B=byName(b.foods),L=byName(l.foods),R=byName(r.foods);
- const out={crea:mergeMap(b.crea,l.crea,r.crea),seche:pickv(b.seche,l.seche,r.seche),meals:mergeMap(b.meals,l.meals,r.meals),adj:mergeMap(b.adj,l.adj,r.adj),body:mergeMap(b.body,l.body,r.body),goals:pickv(b.goals,l.goals,r.goals),week:pickv(b.week,l.week,r.week),pct:pickv(b.pct,l.pct,r.pct),days:{},
+ const out={supps:mergeMap(b.supps,l.supps,r.supps),taken:mergeMap(b.taken,l.taken,r.taken),seche:pickv(b.seche,l.seche,r.seche),meals:mergeMap(b.meals,l.meals,r.meals),adj:mergeMap(b.adj,l.adj,r.adj),body:mergeMap(b.body,l.body,r.body),goals:pickv(b.goals,l.goals,r.goals),week:pickv(b.week,l.week,r.week),pct:pickv(b.pct,l.pct,r.pct),days:{},
   foods:[...new Set([...R.keys(),...L.keys()])].map(n=>!L.has(n)?R.get(n):!R.has(n)?L.get(n):pickv(B.get(n),L.get(n),R.get(n)))};
  for(const d of new Set([...Object.keys(r.days),...Object.keys(l.days)])){const x=b.days[d],y=l.days[d],z=r.days[d];
   if(!y||!z){out.days[d]=y||z;continue}
@@ -231,7 +235,7 @@ function render(){
   <p style="text-align:center;margin:4px"><small id="st">${SY.sess?esc(state):'Non connecté : données sur cet appareil seulement'}</small></p>
   ${canSave?'':'<p class="o">Lecture des données impossible : rien ne sera enregistré.</p>'}
   <div class="r"><button class="ok" data-a="type">${d.type==='train'?'Entraînement':'Repos'} ⇄</button><span class="r phone"><button data-a="account">${SY.sess?'Compte':'Connexion'}</button><button data-a="set">Réglages</button></span></div>
-  <div style="text-align:center;margin:10px 0 0"><button class="crea" data-a="crea" aria-pressed="${!!S.crea[date]}">${S.crea[date]?'✓ Créatine prise':'Créatine'}</button></div>
+  ${suppBand()}
   ${proposalCard()}${cutCard()}${d.cut?`<p><small>Compensation : ${n(d.cut)} g de glucides en moins aujourd’hui.</small></p>`:''}${d.items.some(i=>i.est)?'<p><small>Journée estimée</small></p>':''}
   <div class="b"><div style="text-align:center"><b style="font-size:36px;font-weight:800" class="${n(rest)<0?'o':''}">${n(Math.abs(rest))} kcal</b><br><small>${n(rest)<0?'dépassées':'restantes'} : ${n(c[3])} consommées sur ${n(kc(d.goal))}</small></div>
   <div class="hero">${rings(d.goal,c)}<div class="leg">${[0,1,2].map(j=>{const r=d.goal[j]-c[j];return`<div><span class="dot" style="background:${COL[j]}"></span><small>${NM[j]}</small><br><b class="${n(r)<0?'o':''}">${n(Math.abs(r))} g</b> <small>${n(r)<0?'dépassés':'restants'}</small><br><small>${n(c[j])} / ${n(d.goal[j])} g</small></div>`}).join('')}</div></div></div><div class="grid">`+
@@ -419,10 +423,32 @@ function cutCard(){const p=date===iso(new Date())&&cutProposal();if(!p)return'';
 function cutDecide(ok){const p=cutProposal();if(!p)return;const today=iso(new Date());S.seche={date:today,ok,g:p.g};
  if(ok){for(const t of ['train','rest'])S.goals[t]=[S.goals[t][0],S.goals[t][1]-p.g,S.goals[t][2]];for(const k in S.days)if(k>=today)S.days[k].goal=[...S.goals[S.days[k].type]]}
  save();render()}
+// Compléments alimentaires : une bille par complément prévu ce jour-là.
+const suppOn=(x,d)=>(!x.from||d>=x.from)&&(!x.to||d<=x.to);
+const doseText=x=>x.dose?`${Number(x.dose).toLocaleString('fr-FR')} ${x.unit}`:'';
+const suppSorted=()=>Object.entries(S.supps).sort((a,b)=>a[1].name.localeCompare(b[1].name,'fr'));
+function suppBand(){const l=suppSorted().filter(([,x])=>suppOn(x,date));if(!l.length)return'';
+ return`<div class="band">${l.map(([id,x])=>{const on=!!S.taken[date+'|'+id];return`<button data-a="take" data-id="${esc(id)}" aria-pressed="${on}" aria-label="${esc(x.name)} ${esc(doseText(x))}, ${on?'pris':'à prendre'}"><i>${on?'✓':esc(x.name.charAt(0).toUpperCase())}</i><span>${esc(x.name)}</span><small>${esc(doseText(x))}</small></button>`}).join('')}</div>`}
+function suppList(){const when=x=>x.from||x.to?[x.from&&'du '+short(x.from),x.to&&'au '+short(x.to)].filter(Boolean).join(' '):'tous les jours';
+ open(`<div class="r"><button data-a="set">‹ Réglages</button>${close}</div><p><b style="font-size:18px">Compléments alimentaires</b></p>
+ ${suppSorted().map(([id,x])=>`<div class="r" style="flex-wrap:nowrap;margin-top:8px"><button data-a="supp" data-id="${esc(id)}" style="flex:1;text-align:left;padding:8px 12px">${esc(x.name)}<br><small>${[doseText(x),when(x)].filter(Boolean).join(', ')}</small></button><button data-del="${esc(id)}" aria-label="Supprimer ${esc(x.name)}">✕</button></div>`).join('')||'<p><small>Aucun complément.</small></p>'}
+ <button class="ok" data-a="supp" data-id="" style="width:100%;margin-top:14px">Ajouter un complément</button>`);
+ $('#dlg').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;if(confirm('Supprimer « '+S.supps[id].name+' » ?')){delete S.supps[id];save();render();suppList()}})}
+function suppForm(id){const x=S.supps[id]||{name:'',dose:'',unit:'g',from:'',to:''},period=!!(x.from||x.to);
+ open(`<div class="r"><button data-a="supps">‹ Retour</button>${close}</div><form id="sf"><label>Nom<input name="nom" required maxlength="30" value="${esc(x.name)}"></label>
+ <div class="r" style="flex-wrap:nowrap"><label style="flex:1">Quantité par jour<input name="dose" type="number" inputmode="decimal" step="any" min="0" value="${esc(x.dose)}"></label><label style="flex:1">Unité<select name="unit">${['g','mg','µg','gélule(s)','comprimé(s)','dose(s)'].map(u=>`<option ${u===x.unit?'selected':''}>${u}</option>`).join('')}</select></label></div>
+ <label>Quand<select name="when"><option value="all">Tous les jours</option><option value="period" ${period?'selected':''}>Sur une période</option></select></label>
+ <div id="per" ${period?'':'hidden'}><label>Du<input name="from" type="date" value="${esc(x.from||date)}"></label><label>Au<input name="to" type="date" value="${esc(x.to)}"></label></div>
+ <p id="se" role="status" class="o"></p><button class="ok" style="width:100%">Enregistrer</button></form>`);
+ const f=$('#sf').elements;f.when.onchange=()=>$('#per').hidden=f.when.value!=='period';
+ $('#sf').onsubmit=e=>{e.preventDefault();const p=f.when.value==='period',o={name:f.nom.value.trim(),dose:f.dose.value,unit:f.unit.value,from:p?f.from.value:'',to:p?f.to.value:''};
+  if(!o.name)return;if(o.from&&o.to&&o.to<o.from){$('#se').textContent='La date de fin précède la date de début.';return}
+  S.supps[id||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)]=o;save();render();suppList()}}
 function accountView(){open(`<div class="r"><b>Compte</b>${close}</div>${accountBox()}`)}
 const unit=t=>`<small>(en ${t})</small>`;
 function settings(){const fields=(id,a,max)=>`<div class="m">${a.map((v,j)=>`<div><label><small>${NM[j]}</small><input id="${id}${j}" type="number" inputmode="numeric" min="0" ${max?'max="100"':''} value="${v}"></label></div>`).join('')}</div>`;
   open(`<div class="r"><b style="font-size:18px">Réglages</b>${close}</div>
+  <button data-a="supps" style="width:100%;margin-top:12px;text-align:left">Compléments alimentaires ›</button>
   ${[['train','Entraînement'],['rest','Repos']].map(([id,l])=>`<div class="b set"><div class="r"><h3>${l} ${unit('grammes')}</h3><small id="k-${id}"></small></div>${fields(id,S.goals[id])}</div>`).join('')}
   <p><b>Répartition par repas</b></p>
   ${MAIN.map((m,k)=>`<div class="b set"><h3>${MEALS[m]} ${unit('pourcentage')}</h3><div class="sl"><input type="range" id="s${k}" min="0" max="100" aria-label="${MEALS[m]} : les trois macros au même pourcentage"><output id="o${k}"></output></div>${fields('p'+k,S.pct[k],true)}</div>`).join('')}
@@ -465,7 +491,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='del'){if(!confirm('Supprimer cet aliment du repas ?'))return;keep().items.splice(i,1);save()}
  else if(a==='copy'){const x=parse(date);x.setDate(x.getDate()-1);const l=(S.days[iso(x)]?.items||[]).filter(t=>m===1?SNACK.includes(t.m):t.m===m);if(!l.length)return alert('Rien à copier : ce repas était vide la veille.');keep().items.push(...l.map(t=>({...t})));save()}
  else if(a==='set')return settings();else if(a==='account')return accountView();else if(a==='meals')return meals(m);
-  else if(a==='crea'){if(S.crea[date])delete S.crea[date];else S.crea[date]=true;save()}
+  else if(a==='take'){const key=date+'|'+b.dataset.id;if(S.taken[key])delete S.taken[key];else S.taken[key]=true;save()}
+  else if(a==='supps')return suppList();else if(a==='supp')return suppForm(b.dataset.id);
   else if(a==='fav'){const f=S.foods[k];if(f.fav)delete f.fav;else f.fav=true;save();b.textContent=f.fav?'★':'☆';b.setAttribute('aria-pressed',!!f.fav);favorites(m);return}
   else if(a==='cutyes'||a==='cutno')return cutDecide(a==='cutyes');else if(a==='ok')return apply();
  else if(a==='exp'){const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));u.download='nutri-sauvegarde-'+iso(new Date())+'.json';u.click();return}

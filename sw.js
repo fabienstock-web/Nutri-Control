@@ -1,5 +1,5 @@
 // Mode hors ligne. La page vient du réseau quand il répond (les mises à jour arrivent), sinon du cache.
-const CACHE = 'nutri-v4';
+const CACHE = 'nutri-v5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
