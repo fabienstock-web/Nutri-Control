@@ -673,7 +673,7 @@ function objective(e,today){const days=history(e.n,today);if(!days.length)return
  const map=(f,why)=>({why,sets:fill(prev).map(f)}),low=l=>l.some(x=>x.r<e.lo),gap=(parse(today)-parse(days[0]))/864e5;
  if(gap>21)return map(x=>({r:x.r,w:half(x.w*.9)}),'Reprise après plus de 3 semaines : environ 10 % plus léger.');
  if(e.t)return map(x=>({r:x.r+5,w:x.w}),'Objectif : 5 secondes de plus.');
- if(prev.length>=e.s&&prev.every(x=>x.r>=e.hi&&x.w>0))return map(x=>({r:e.lo+Math.floor((e.hi-e.lo)/3),w:half(x.w+stepOf(e))}),`Haut de la plage atteint : +${num(stepOf(e))} kg.`);
+ if(prev.length>=Math.min(e.s,3)&&prev.every(x=>x.r>=e.hi&&x.w>0))return map(x=>({r:e.lo+Math.floor((e.hi-e.lo)/3),w:half(x.w+stepOf(e))}),`Haut de la plage atteint : +${num(stepOf(e))} kg.`);
  if(low(prev)&&days[1]&&low(of(days[1]))&&prev.some(x=>x.w>0))return map(x=>({r:e.lo+Math.floor((e.hi-e.lo)/3),w:half(x.w*.9)}),'Deux fois sous le minimum : on allège d’environ 10 %.');
  return map(x=>({r:x.w>0?Math.max(e.lo,Math.min(e.hi,x.r+1)):x.r+1,w:x.w}),'Même charge, une répétition de plus.')}
 // Une séance sur deux, dernière série à l'échec, seulement là où rater une répétition est sans danger.
@@ -689,26 +689,51 @@ function weekVolume(){const from=monday(iso(new Date())),mine={},count={};
  const planned={};sessions().forEach(([,p])=>p.ex.forEach(e=>{const m=meta(e)?.[2];if(m)planned[m]=1}));
  const keys=Object.keys({...planned,...count}).sort((a,b)=>(count[b]||0)-(count[a]||0));
  return keys.length?`<div class="b"><b>Séries cette semaine</b><br><small>Repère pour la prise de muscle : environ 10 par muscle.</small>${keys.map(m=>{const k=count[m]||0;return`<div class="vol"><small>${MUSCLES[m]||m}</small><i><u style="width:${Math.min(100,k*10)}%;background:${k>=10?'var(--g)':'var(--G)'}"></u></i><small>${k}</small></div>`}).join('')}</div>`:''}
+const reps=e=>(e.lo===e.hi?e.hi:e.lo+' à '+e.hi)+(e.t?' s':' rép.');
+function advice(e,obj,fail,today){const d=history(e.n,today)[0],last=d?parseSets(S.gym.log[d][e.n]):[];
+ const line=(t,x)=>`<p style="margin:8px 0 0"><small>${t}</small><br>${x}</p>`;
+ return`<div class="b"><b>Consigne du jour</b>${d?line('La dernière fois ('+short(d)+')',last.map(setLabel).join(' · ')):''}
+  ${line('Ton objectif',obj.sets.length?`<b class="goal">${obj.sets.map(x=>setLabel({...x,u:e.t?'s':'x'})).join(' · ')}</b>`:`${e.s} séries de ${reps(e)}`)}
+  ${line('Pourquoi',obj.why)}
+  ${line('Effort',fail||'Termine chaque série en gardant 1 à 2 répétitions propres en réserve.')}
+  ${e.t?'':line('Pour la suite',`${e.hi} rép. sur les ${e.s} séries : +${num(stepOf(e))} kg la prochaine fois. Moins de ${e.lo} rép. : baisse la charge.`)}</div>`}
+// Bilan : semaine écoulée et exercices en recul (3 dernières séances sous les 3 d’avant).
+function review(){if(!sessions().length)return'';const now=monday(iso(new Date())),from=addDays(now,-7),days=Object.keys(S.gym.log).filter(d=>d>=from&&d<now);
+ const score=(e,d)=>Math.max(...parseSets(S.gym.log[d][e.n]).map(x=>e.t?x.r:x.w>0?x.w*(1+x.r/30):x.r));
+ const up=[],flat=[],seen={};
+ sessions().forEach(([id,p])=>p.ex.forEach((e,i)=>{if(seen[e.n])return;seen[e.n]=1;const h=history(e.n,addDays(iso(new Date()),1));if(h.length<2||h[0]<addDays(now,-42))return;
+  const best=l=>Math.max(...l.map(d=>score(e,d)));if(h.length>5&&best(h.slice(0,3))<best(h.slice(3,6)))flat.push({e,id,i});else if(score(e,h[0])>score(e,h[1]))up.push(e.n)}));
+ const count={};for(const d of days)for(const[n,t]of Object.entries(S.gym.log[d])){const m=meta({n})?.[2];if(m)count[m]=(count[m]||0)+parseSets(t).length}
+ const low=lib&&days.length?Object.keys(count).filter(m=>count[m]<10).map(m=>(MUSCLES[m]||m)+' ('+count[m]+')'):[];
+ return`<div class="b"><b>Bilan et conseils</b>
+  <p><small>Semaine dernière</small><br>${days.length} séance${days.length>1?'s':''} sur 4 visées.${days.length<4?' La priorité : la régularité.':' Bien tenu.'}</p>
+  ${up.length?`<p><small>En progrès</small><br>${up.slice(0,4).map(esc).join(', ')}${up.length>4?' et '+(up.length-4)+' autres':''}</p>`:''}
+  ${low.length?`<p><small>Sous les 10 séries la semaine dernière</small><br>${low.join(', ')}</p>`:''}
+  ${flat.length?`<p><small>En recul sur tes 3 dernières séances${flat.length>3?' (3 sur '+flat.length+')':''}</small></p>${flat.slice(0,3).map(({e,id,i})=>`<div class="r" style="margin-top:6px"><span style="flex:1">${esc(e.n)}<br><small>${e.s} séries prévues</small></span>${e.s<5?`<button data-a="gmore" data-id="${esc(id)}" data-i="${i}">+1 série</button>`:''}</div>`).join('')}<p><small>Vérifie d’abord sommeil et protéines. En sèche, garder tes charges est déjà un bon résultat.${flat.length>3?' Plusieurs exercices reculent : tente une semaine avec moitié moins de séries.':''}</small></p>`:''}</div>`}
 async function needLib(){if(lib)return;try{lib=await(await fetch('ex/lib.json')).json();if(view==='gym')render()}catch(e){}}
 function gym(){needLib();theme();const app=$('#app'),today=iso(new Date()),p=S.gym.plan[gymS];if(!p)gymS=gymX=null;else if(gymX!==null&&!p.ex[gymX])gymX=null;
  awake(gymS!==null);
  if(gymS===null){app.innerHTML=`<div class="r"><b style="font-size:20px">Musculation</b><span class="r phone"><button data-a="set">Réglages</button></span></div>
   ${sessions().map(([id,s])=>{const last=Object.keys(S.gym.done).filter(d=>S.gym.done[d]===id).sort().pop();return`<button class="b gcard" data-a="gs" data-id="${esc(id)}"><b>${esc(s.name)}</b><small>${s.ex.length} exercices · ${last?ago(last):'jamais faite'}</small></button>`}).join('')}
   ${sessions().length?'':'<div class="b"><p>Aucune séance pour le moment. Importe ton historique, ou crée ta première séance.</p></div>'}
+  ${review()}
   ${weekVolume()}
   <div class="r" style="margin-top:12px"><button data-a="gnew">+ Nouvelle séance</button><label class="gfile">Importer un historique<input type="file" id="gimp" accept=".json" hidden></label></div>`;
   $('#gimp').onchange=gymImport;return}
  if(gymX===null){const got=S.gym.log[today]||{};
   app.innerHTML=`<div class="r"><button data-a="gback" aria-label="Retour">‹</button><b style="font-size:20px">${esc(p.name)}</b><button data-a="gdel" aria-label="Supprimer la séance">✕</button></div>
-  ${p.ex.map((e,i)=>{const k=parseSets(got[e.n]).length,goal=objective(e,today).sets,w=goal.length?Math.max(...goal.map(x=>x.w)):e.w;return`<button class="b gcard ${k>=e.s?'full':''}" data-a="gx" data-i="${i}">${thumb(e,'gimg')}<b>${esc(e.n)}</b><small>${e.s} × ${e.lo===e.hi?e.hi:e.lo+'-'+e.hi}${e.t?' s':''}${w?' · '+num(w)+' kg':''}</small><span class="gcount">${k}/${e.s}</span></button>`}).join('')}
+  ${p.ex.map((e,i)=>{const k=parseSets(got[e.n]).length,goal=objective(e,today).sets,w=goal.length?Math.max(...goal.map(x=>x.w)):e.w;return`<button class="b gcard ${k>=e.s?'full':''}" data-a="gx" data-i="${i}">${thumb(e,'gimg')}<b>${esc(e.n)}</b><small>${e.s} × ${reps(e)}${w?' · objectif '+num(w)+' kg':''}</small><span class="gcount">${k}/${e.s}</span></button>`}).join('')}
   <div class="r" style="margin-top:12px"><button data-a="gadd">+ Exercice</button></div>`;return}
  const e=p.ex[gymX],done=parseSets((S.gym.log[today]||{})[e.n]),past=history(e.n,today).slice(0,3),prev=past.length?parseSets(S.gym.log[past[0]][e.n]):[],i=done.length;
  const obj=objective(e,today),fail=failure(e,today),key=gymS+'|'+e.n+'|'+i;
- if(gymDraft?.key!==key){const base=obj.sets[i]||done[i-1]||obj.sets[obj.sets.length-1];gymDraft={key,r:base?base.r:e.hi,w:base?base.w:e.w||0}}
+ const prevSet=done[i-1],light=!e.t&&i<e.s&&prevSet&&prevSet.w>0&&prevSet.r<e.lo?half(prevSet.w*.9):0;
+ const tip=light?`Série ${i} sous ta plage (${prevSet.r} rép.) : passe à ${num(light)} kg.`:!e.t&&i<e.s&&prevSet&&prevSet.r>=e.hi?`Série ${i} au haut de ta plage : si elle était facile, ajoute ${num(stepOf(e))} kg.`:'';
+ if(gymDraft?.key!==key){const base=light?{r:e.lo,w:light}:obj.sets[i]||done[i-1]||obj.sets[obj.sets.length-1];gymDraft={key,r:base?base.r:e.hi,w:base?base.w:e.w||0}}
  const field=(f,label)=>`<div class="gfield"><small>${label}</small><button class="gsel" data-a="gpick" data-f="${f}" aria-haspopup="listbox" aria-label="${label}"><b id="v${f}">${num(gymDraft[f])}</b><span>▾</span></button><input type="hidden" id="g${f}" value="${gymDraft[f]}"></div>`;
  app.innerHTML=`<div class="r"><button data-a="gback" aria-label="Retour">‹</button><b style="font-size:18px;text-align:center">${esc(e.n)}</b><button data-a="gedit" aria-label="Modifier l’exercice">⋯</button></div>
-  ${thumb(e,'gbig')}<div class="b">${Array.from({length:Math.max(e.s,i)},(_,k)=>`<div class="r gset ${k===i?'now':''}" style="flex-wrap:nowrap"><span class="gn ${done[k]?'ok':''}">${k+1}</span><span style="flex:1">${done[k]?`<b>${setLabel(done[k])}</b>`:obj.sets[k]?`<small>Objectif</small><br><b class="goal">${setLabel({...obj.sets[k],u:e.t?'s':'x'})}</b>${fail&&k===e.s-1?' <small>· échec</small>':''}`:`<small>${e.lo===e.hi?e.hi:e.lo+'-'+e.hi}${e.t?' s':' rép.'}</small>`}</span><small style="text-align:right">${past.map(d=>{const s=parseSets(S.gym.log[d][e.n])[k];return s?short(d)+' : '+setLabel(s):''}).filter(Boolean).join('<br>')}</small>${done[k]?`<button data-a="gundo" data-i="${k}" aria-label="Supprimer la série ${k+1}">✕</button>`:''}</div>`).join('')}</div>
-  <p style="margin:6px"><small>${obj.why}${fail?'<br><b>'+fail+'</b>':''}</small></p>
+  ${thumb(e,'gbig')}<div class="b"><b>Programme prescrit</b><br>${e.s} séries de ${reps(e)} · repos ${e.rest} s${e.w?' · charge de départ '+num(e.w)+' kg':''}</div>
+  ${advice(e,obj,fail,today)}<div class="b">${Array.from({length:Math.max(e.s,i)},(_,k)=>`<div class="r gset ${k===i?'now':''}" style="flex-wrap:nowrap"><span class="gn ${done[k]?'ok':''}">${k+1}</span><span style="flex:1">${done[k]?`<b>${setLabel(done[k])}</b>`:obj.sets[k]?`<small>Objectif</small><br><b class="goal">${setLabel({...obj.sets[k],u:e.t?'s':'x'})}</b><br><small>prescrit : ${reps(e)}</small>${fail&&k===e.s-1?' <small>· échec</small>':''}`:`<small>${e.lo===e.hi?e.hi:e.lo+'-'+e.hi}${e.t?' s':' rép.'}</small>`}</span><small style="text-align:right">${past.map(d=>{const s=parseSets(S.gym.log[d][e.n])[k];return s?short(d)+' : '+setLabel(s):''}).filter(Boolean).join('<br>')}</small>${done[k]?`<button data-a="gundo" data-i="${k}" aria-label="Supprimer la série ${k+1}">✕</button>`:''}</div>`).join('')}</div>
+  ${tip?`<p style="margin:6px"><b>${tip}</b></p>`:''}
   <div class="b gform"><div class="gfields">${field('r',e.t?'Secondes':'Répétitions')}${field('w','Charge (kg)')}</div>
    <button class="ok" data-a="gok" style="width:100%;margin-top:10px">Valider la série ${i+1}</button>
    <div class="r" style="margin-top:8px">${gymX>0?'<button data-a="gmove" data-v="-1">‹ Précédent</button>':'<span></span>'}${gymX<p.ex.length-1?'<button data-a="gmove" data-v="1">Suivant ›</button>':'<button data-a="gback">Terminer</button>'}</div></div>
@@ -792,6 +817,7 @@ function gymClick(a,b){const p=S.gym.plan[gymS];
  else if(a==='gdel'){if(!confirm('Supprimer cette séance ? L’historique de tes séries est conservé.'))return;delete S.gym.plan[gymS];gymS=null;save()}
  else if(a==='gplus'){restEnd=Math.max(restEnd,Date.now())+15000;ring((restEnd-Date.now())/1000);showRest();return}
  else if(a==='gskip')return stopRest();
+ else if(a==='gmore'){const e=S.gym.plan[b.dataset.id].ex[+b.dataset.i];e.s++;save()}
  render();if(a==='gs'||a==='gx'||a==='gmove'||a==='gback')scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a}=b.dataset,m=+b.dataset.m,i=+b.dataset.i,k=b.dataset.k===undefined?-1:+b.dataset.k;
  if(a==='prev'||a==='next'){const x=parse(date);x.setDate(x.getDate()+(a==='next'?1:-1));date=iso(x)}
