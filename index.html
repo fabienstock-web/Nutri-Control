@@ -140,7 +140,7 @@ body.resting main{padding-top:124px}
 .gcard:has(.gimg){padding-left:90px;min-height:76px}.gimg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:68px;height:56px;object-fit:cover;border-radius:12px;background:#fff}
 .gbig{display:block;width:100%;height:120px;object-fit:contain;background:#fff;border-radius:20px;margin-top:10px}
 #ll .gimg,.gimg{object-fit:cover}dialog .gcard{margin:6px 0}
-.goal{color:var(--g)}.gtop{margin:6px 0;padding:10px 12px}.gline{display:grid;grid-template-columns:30px 1fr auto 34px;gap:10px;align-items:center;min-height:38px}.gline .goal{font-size:18px}.gline.now .gn{box-shadow:0 0 0 2px var(--g)}.gline button{min-height:34px;padding:0;width:34px}.gtop .gsel{min-height:56px}.vol{display:grid;grid-template-columns:120px 1fr 28px;align-items:center;gap:10px;margin-top:8px}.vol i{display:block;height:8px;border-radius:9px;background:var(--t);overflow:hidden}.vol u{display:block;height:100%;text-decoration:none}.vol small:last-child{text-align:right}
+textarea{width:100%;box-sizing:border-box;padding:12px;min-height:96px;resize:vertical;font:inherit;border:0;border-radius:14px}.feel{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}.feel button{padding:0;font-size:12px;min-width:0}.feel button[aria-pressed=true]{background:linear-gradient(180deg,var(--a1),var(--a2));color:#fff;font-weight:700}.light .feel button[aria-pressed=true]{background:linear-gradient(180deg,var(--a1),var(--a2));color:#fff}.month{margin:18px 6px 4px;font-size:14px;color:var(--m);text-transform:capitalize}.jc{margin:6px 0}.quote{font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.tiles div{background:var(--t);border-radius:18px;padding:12px}.tiles small,.tiles b{display:block}.tiles b{font-size:26px;font-variant-numeric:tabular-nums}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{background:var(--t);border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums}.chips small{margin-right:6px}.trend{font-size:12px;color:var(--m);white-space:nowrap}.trend.up{color:var(--g)}.trend.down{color:#e0605a}.goal{color:var(--g)}.gtop{margin:6px 0;padding:10px 12px}.gline{display:grid;grid-template-columns:30px 1fr auto 34px;gap:10px;align-items:center;min-height:38px}.gline .goal{font-size:18px}.gline.now .gn{box-shadow:0 0 0 2px var(--g)}.gline button{min-height:34px;padding:0;width:34px}.gtop .gsel{min-height:56px}.vol{display:grid;grid-template-columns:120px 1fr 28px;align-items:center;gap:10px;margin-top:8px}.vol i{display:block;height:8px;border-radius:9px;background:var(--t);overflow:hidden}.vol u{display:block;height:100%;text-decoration:none}.vol small:last-child{text-align:right}
 #app:has(.gform){padding-bottom:110px}
 /* iPhone : pas de zoom automatique sur les champs (16 px mini) ni au double appui. */
 html{-webkit-text-size-adjust:100%;touch-action:manipulation}body,button{touch-action:manipulation}
@@ -153,7 +153,7 @@ const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),par
 let S={goals:{train:[0,0,0],rest:[0,0,0]},target:0,week:[0,1,1,0,1,1,0],pct:[[30,30,30],[40,40,40],[30,30,30]],foods:[],days:{},adj:{},body:{},meals:{},seche:{},supps:{},taken:{},gym:{plan:{},log:{},done:{}}},canSave=true,date=iso(new Date());
 const DEF=JSON.stringify(S),SKEY='nutri-sync';
 try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){canSave=false}
-const complete=()=>{S.adj=S.adj||{};S.body=S.body||{};S.meals=S.meals||{};S.seche=S.seche||{};S.supps=S.supps||{creatine:{name:'Créatine',dose:'',unit:'g',from:'',to:''}};S.taken=S.taken||{};S.gym=S.gym||{plan:{},log:{},done:{}};S.gym.done=S.gym.done||{}};complete();
+const complete=()=>{S.adj=S.adj||{};S.body=S.body||{};S.meals=S.meals||{};S.seche=S.seche||{};S.supps=S.supps||{creatine:{name:'Créatine',dose:'',unit:'g',from:'',to:''}};S.taken=S.taken||{};S.gym=S.gym||{plan:{},log:{},done:{}};S.gym.done=S.gym.done||{};S.gym.notes=S.gym.notes||{}};complete();
 // Appareil sans compte et sans aucune saisie, resté sur les anciens objectifs d'exemple : repart de zéro.
 const untouched=()=>J0(S.goals)===J0({train:[170,198,70],rest:[170,198,70]})&&!(S.foods||[]).length&&!Object.keys(S.body).length&&!Object.keys(S.meals).length&&!Object.keys(S.taken).length&&!Object.keys(S.gym.plan).length&&!Object.keys(S.gym.log).length&&!Object.values(S.days).some(d=>d.items.length)&&Object.keys(S.supps).every(k=>k==='creatine'&&!S.supps[k].dose);
 const J0=JSON.stringify;
@@ -654,8 +654,8 @@ const CSV={
   ...filledDays().flatMap(k=>{const d=S.days[k];return[...d.items].sort((a,b)=>a.m-b.m).map(i=>{const t=sum([i]);return[frDate(k),kind(d),MEALS[i.m],i.name,i.q,t[3],t[0],t[1],t[2]]})})]],
  jours:['Totaux par jour',()=>[['Date','Jour','Calories (kcal)','Objectif (kcal)','Protéines (g)','Objectif protéines (g)','Glucides (g)','Objectif glucides (g)','Lipides (g)','Objectif lipides (g)'],
   ...filledDays().map(k=>{const d=eff(k),t=sum(d.items);return[frDate(k),kind(d),t[3],kc(d.goal),t[0],d.goal[0],t[1],d.goal[1],t[2],d.goal[2]]})]],
- muscu:['Séances de musculation',()=>[['Date','Exercice','Série','Répétitions ou secondes','Unité','Charge (kg)'],
-  ...Object.keys(S.gym.log).sort().flatMap(k=>Object.entries(S.gym.log[k]).flatMap(([name,t])=>parseSets(t).map((x,i)=>[frDate(k),name,i+1,x.r,x.u==='s'?'s':'rép.',x.w])))]],
+ muscu:['Séances de musculation',()=>[['Date','Séance','Exercice','Série','Répétitions ou secondes','Unité','Charge (kg)','Ressenti (1 à 5)','Commentaire'],
+  ...Object.keys(S.gym.log).sort().flatMap(k=>{const o=(S.gym.notes||{})[k]||{};return Object.entries(S.gym.log[k]).flatMap(([name,t])=>parseSets(t).map((x,i)=>[frDate(k),dayName(k),name,i+1,x.r,x.u==='s'?'s':'rép.',x.w])).map((r,i)=>[...r,i?'':o.f||'',i?'':o.t||''])})]],
  mesures:['Poids et mensurations',()=>[['Date',...BODY.map(x=>x[1])],...Object.keys(S.body).sort().map(k=>[frDate(k),...BODY.map(([f])=>S.body[k][f]??'')])]]};
 function csvView(){open(`<div class="r"><b>Export CSV</b>${close}</div><p><small>Pour Excel ou Numbers. Choisis un fichier.</small></p>${Object.entries(CSV).map(([id,[l]])=>`<button data-a="file" data-id="${id}" style="width:100%;margin-top:10px;text-align:left">${l}</button>`).join('')}`)}
 async function csvFile(id){const[label,rows]=CSV[id],r=rows();if(r.length<2)return alert('Rien à exporter pour le moment.');
@@ -747,12 +747,44 @@ function review(){if(!sessions().length)return'';const now=monday(iso(new Date()
   ${up.length?`<p><small>En progrès</small><br>${up.slice(0,4).map(esc).join(', ')}${up.length>4?' et '+(up.length-4)+' autres':''}</p>`:''}
   ${low.length?`<p><small>Sous les 10 séries la semaine dernière</small><br>${low.join(', ')}</p>`:''}
   ${flat.length?`<p><small>En recul sur tes 3 dernières séances${flat.length>3?' (3 sur '+flat.length+')':''}</small></p>${flat.slice(0,3).map(({e,id,i})=>`<div class="r" style="margin-top:6px"><span style="flex:1">${esc(e.n)}<br><small>${e.s} séries prévues</small></span>${e.s<5?`<button data-a="gmore" data-id="${esc(id)}" data-i="${i}">+1 série</button>`:''}</div>`).join('')}<p><small>Vérifie d’abord sommeil et protéines. En sèche, garder tes charges est déjà un bon résultat.${flat.length>3?' Plusieurs exercices reculent : tente une semaine avec moitié moins de séries.':''}</small></p>`:''}</div>`}
+// ── Journal des séances ──────────────────────────────────────────────────────
+let gymH=null;
+const FEEL=['Épuisé','Difficile','Correct','Bien','Au top'];
+const dayName=d=>S.gym.plan[S.gym.done[d]]?.name||'Séance';
+const longDay=d=>parse(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const kg=v=>Math.round(v).toLocaleString('fr-FR');
+function stats(d){const ex=Object.entries(S.gym.log[d]||{}),all=ex.flatMap(([,t])=>parseSets(t)),r=all.filter(x=>x.u!=='s');
+ return{ex:ex.length,sets:all.length,reps:r.reduce((a,x)=>a+x.r,0),vol:r.reduce((a,x)=>a+x.r*x.w,0)}}
+const noteBox=d=>{const o=(S.gym.notes||{})[d]||{};return`<div class="b"><b>Mon ressenti</b><div class="feel">${FEEL.map((l,i)=>`<button data-a="gfeel" data-d="${d}" data-v="${i+1}" aria-pressed="${o.f===i+1}">${l}</button>`).join('')}</div>
+ <textarea id="gnote" data-d="${d}" rows="4" placeholder="Sommeil, douleurs, énergie, ce qui a bien ou mal marché…">${esc(o.t||'')}</textarea></div>`};
+function setNote(d,k,v){const o={...(S.gym.notes[d]||{}),[k]:v};if(!o.f&&!o.t)delete S.gym.notes[d];else S.gym.notes[d]=o;save()}
+document.addEventListener('input',e=>{if(e.target.id==='gnote')setNote(e.target.dataset.d,'t',e.target.value)});
+function journal(app){const days=Object.keys(S.gym.log).sort().reverse();
+ if(gymH!=='list'&&!S.gym.log[gymH])gymH='list';
+ if(gymH==='list'){let month='';app.innerHTML=`<div class="r"><button data-a="ghback" aria-label="Retour">‹</button><b style="font-size:20px">Historique</b><span style="width:44px"></span></div>
+  ${days.length?'':'<div class="b">Aucune séance enregistrée.</div>'}${days.slice(0,gymMax).map(d=>{const t=stats(d),o=(S.gym.notes||{})[d],m=parse(d).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),head=m!==month?`<h3 class="month">${month=m}</h3>`:'';
+   return head+`<button class="b gcard jc" data-a="gday" data-d="${d}"><b>${esc(dayName(d))}</b><small>${parse(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</small><small>${t.sets} séries · ${kg(t.vol)} kg soulevés${o?.f?' · '+FEEL[o.f-1]:''}</small>${o?.t?`<small class="quote">${esc(o.t)}</small>`:''}<span class="gcount">›</span></button>`}).join('')}
+  ${days.length>gymMax?'<button data-a="ghmore" style="width:100%">Voir plus</button>':''}`;return}
+ const d=gymH,t=stats(d),i=days.indexOf(d),id=S.gym.done[d],before=id&&days.slice(i+1).find(x=>S.gym.done[x]===id),b=before&&stats(before);
+ const delta=(v,w)=>b&&w?`<small style="color:${v>=w?'var(--g)':'var(--m)'}">${v>=w?'+':''}${Math.round((v-w)/w*100)} %</small>`:'';
+ const tile=(l,v,x='')=>`<div><small>${l}</small><b>${v}</b>${x}</div>`,best=l=>Math.max(...l.map(x=>x.u==='s'?x.r:x.w>0?x.w*(1+x.r/30):x.r));
+ app.innerHTML=`<div class="r"><button data-a="ghist" aria-label="Retour à la liste">‹</button><b style="font-size:20px">${esc(dayName(d))}</b><span style="width:44px"></span></div>
+  <p style="text-align:center;margin:4px"><small>${longDay(d)}</small></p>
+  <div class="tiles">${tile('Exercices',t.ex)}${tile('Séries',t.sets,delta(t.sets,b?.sets))}${tile('Répétitions',t.reps,delta(t.reps,b?.reps))}${tile('Volume (kg)',kg(t.vol),delta(t.vol,b?.vol))}</div>
+  ${before?`<p style="margin:4px 6px"><small>Évolution par rapport à la même séance du ${short(before)}<br>Flèches : meilleure série comparée à la fois précédente.</small></p>`:''}
+  ${Object.entries(S.gym.log[d]).map(([name,txt])=>{const l=parseSets(txt),h=history(name,d)[0],c=h?best(l)-best(parseSets(S.gym.log[h][name])):null;
+   return`<div class="b jex"><div class="r" style="flex-wrap:nowrap"><b style="flex:1">${esc(name)}</b>${c===null?'':`<span class="trend ${c>0?'up':c<0?'down':''}" title="Meilleure série par rapport à la fois précédente">${c>0?'▲ progrès':c<0?'▼ en retrait':'= stable'}</span>`}</div><div class="chips">${l.map((x,k)=>`<span><small>${k+1}</small>${setLabel(x)}</span>`).join('')}</div></div>`}).join('')}
+  ${noteBox(d)}
+  <div class="r">${days[i+1]?`<button data-a="gday" data-d="${days[i+1]}">‹ ${short(days[i+1])}</button>`:'<span></span>'}${i>0?`<button data-a="gday" data-d="${days[i-1]}">${short(days[i-1])} ›</button>`:'<span></span>'}</div>`}
+let gymMax=30;
 async function needLib(){if(lib)return;try{lib=await(await fetch('ex/lib.json')).json();if(view==='gym')render()}catch(e){}}
 function gym(){needLib();theme();const app=$('#app'),today=iso(new Date()),p=S.gym.plan[gymS];if(!p)gymS=gymX=null;else if(gymX!==null&&!p.ex[gymX])gymX=null;
  awake(gymS!==null);
+ if(gymH&&gymS===null)return journal(app);
  if(gymS===null){app.innerHTML=`<div class="r"><b style="font-size:20px">Musculation</b><span class="r phone"><button data-a="set">Réglages</button></span></div>
   ${sessions().map(([id,s])=>{const last=Object.keys(S.gym.done).filter(d=>S.gym.done[d]===id).sort().pop();return`<button class="b gcard" data-a="gs" data-id="${esc(id)}"><b>${esc(s.name)}</b><small>${s.ex.length} exercices · ${last?ago(last):'jamais faite'}</small></button>`}).join('')}
   ${sessions().length?'':'<div class="b"><p>Aucune séance pour le moment. Importe ton historique, ou crée ta première séance.</p></div>'}
+  <button data-a="ghist" style="width:100%">Historique des séances</button>
   ${review()}
   ${weekVolume()}
   <div class="r" style="margin-top:12px"><button data-a="gnew">+ Nouvelle séance</button><label class="gfile">Importer un historique<input type="file" id="gimp" accept=".json" hidden></label></div>`;
@@ -760,7 +792,7 @@ function gym(){needLib();theme();const app=$('#app'),today=iso(new Date()),p=S.g
  if(gymX===null){const got=S.gym.log[today]||{};
   app.innerHTML=`<div class="r"><button data-a="gback" aria-label="Retour">‹</button><b style="font-size:20px">${esc(p.name)}</b><button data-a="gdel" aria-label="Supprimer la séance">✕</button></div>
   ${p.ex.map((e,i)=>{const k=parseSets(got[e.n]).length,goal=objective(e,today).sets,w=goal.length?Math.max(...goal.map(x=>x.w)):e.w;return`<button class="b gcard ${k>=e.s?'full':''}" data-a="gx" data-i="${i}">${thumb(e,'gimg')}<b>${esc(e.n)}</b><small>${e.s} × ${reps(e)}${w?' · objectif '+num(w)+' kg':''}</small><span class="gcount">${k}/${e.s}</span></button>`}).join('')}
-  <div class="r" style="margin-top:12px"><button data-a="gadd">+ Exercice</button></div>`;return}
+  <div class="r" style="margin-top:12px"><button data-a="gadd">+ Exercice</button></div>${Object.keys(got).length?noteBox(today):''}`;return}
  const e=p.ex[gymX],done=parseSets((S.gym.log[today]||{})[e.n]),past=history(e.n,today).slice(0,3),prev=past.length?parseSets(S.gym.log[past[0]][e.n]):[],i=done.length;
  const obj=objective(e,today),fail=failure(e,today),key=gymS+'|'+e.n+'|'+i;
  const prevSet=done[i-1],light=!e.t&&i<e.s&&prevSet&&prevSet.w>0&&prevSet.r<e.lo?half(prevSet.w*.9):0;
@@ -844,9 +876,12 @@ async function gymImport(ev){try{const o=JSON.parse(await ev.target.files[0].tex
 // Fusion entre appareils. Une version distante sans musculation (ancienne app) n'efface rien.
 function mergeGym(b,l,r){const empty={plan:{},log:{},done:{}};b=b||empty;l=l||empty;r=r||b;const log={};
  for(const d of new Set([...Object.keys(r.log),...Object.keys(l.log)])){const v=mergeMap(b.log[d],l.log[d],r.log[d]);if(Object.keys(v).length)log[d]=v}
- return{plan:mergeMap(b.plan,l.plan,r.plan),log,done:mergeMap(b.done,l.done,r.done)}}
+ return{plan:mergeMap(b.plan,l.plan,r.plan),log,done:mergeMap(b.done,l.done,r.done),notes:mergeMap(b.notes,l.notes||b.notes,r.notes||b.notes)}}
 function gymClick(a,b){const p=S.gym.plan[gymS];
- if(a==='gs'){gymS=b.dataset.id;gymX=null}else if(a==='gx'){gymX=+b.dataset.i;scrollTo(0,0)}
+ if(a==='ghist'||a==='ghback'||a==='gday'){gymH=a==='ghist'?'list':a==='gday'?b.dataset.d:null;scrollTo(0,0)}
+ else if(a==='ghmore')gymMax+=30;
+ else if(a==='gfeel'){const d=b.dataset.d,v=+b.dataset.v;setNote(d,'f',S.gym.notes[d]?.f===v?0:v)}
+ else if(a==='gs'){gymS=b.dataset.id;gymX=null}else if(a==='gx'){gymX=+b.dataset.i;scrollTo(0,0)}
  else if(a==='gback'){if(gymX!==null)gymX=null;else gymS=null}
  else if(a==='gmove'){gymX+=+b.dataset.v;scrollTo(0,0)}
  else if(a==='gpick')return openPick(b);
