@@ -141,7 +141,7 @@ function mergeList(b,l,r){const count=a=>a.reduce((m,x)=>m.set(J(x),(m.get(J(x))
  return out}
 function mergeMap(b={},l={},r={}){const o={};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=pickv(b[k],l[k],r[k]);if(v!==undefined)o[k]=v}return o}
 function merge(b,l,r){const byName=a=>new Map(a.map(f=>[f.name,f])),B=byName(b.foods),L=byName(l.foods),R=byName(r.foods);
- const out={theme:pickv(b.theme,l.theme,r.theme),supps:mergeMap(b.supps,l.supps,r.supps),taken:mergeMap(b.taken,l.taken,r.taken),seche:pickv(b.seche,l.seche,r.seche),meals:mergeMap(b.meals,l.meals,r.meals),adj:mergeMap(b.adj,l.adj,r.adj),body:mergeMap(b.body,l.body,r.body),goals:pickv(b.goals,l.goals,r.goals),week:pickv(b.week,l.week,r.week),pct:pickv(b.pct,l.pct,r.pct),days:{},
+ const out={auto:pickv(b.auto,l.auto,r.auto),theme:pickv(b.theme,l.theme,r.theme),supps:mergeMap(b.supps,l.supps,r.supps),taken:mergeMap(b.taken,l.taken,r.taken),seche:pickv(b.seche,l.seche,r.seche),meals:mergeMap(b.meals,l.meals,r.meals),adj:mergeMap(b.adj,l.adj,r.adj),body:mergeMap(b.body,l.body,r.body),goals:pickv(b.goals,l.goals,r.goals),week:pickv(b.week,l.week,r.week),pct:pickv(b.pct,l.pct,r.pct),days:{},
   foods:[...new Set([...R.keys(),...L.keys()])].map(n=>!L.has(n)?R.get(n):!R.has(n)?L.get(n):pickv(B.get(n),L.get(n),R.get(n)))};
  for(const d of new Set([...Object.keys(r.days),...Object.keys(l.days)])){const x=b.days[d],y=l.days[d],z=r.days[d];
   if(!y||!z){out.days[d]=y||z;continue}
@@ -491,10 +491,16 @@ const THEMES={nuit:['Nuit','#0b0d12','#34d17f','#2a8f5e','#17553a','#1fa565','#3
  lavande:['Lavande','#efeafa','#6d3fc4','#6d3fc4','#522d99','#c4b0f5','#f5b8dc','#b9c9fb','#e4d4ff','#faf8ff',0,1],
  ciel:['Ciel','#e6f1fb','#1a63b0','#1f6fbd','#15528e','#a8d4f7','#ffd6a5','#c7e3ff','#b9f0e4','#f7fbff',0,1]};
 const GROUPS=[['Sombres',['nuit','ocean','foret','eclipse','prune','terre','noir']],['Mélanges de couleurs',['couchant','marine','corail','neon']],['Clairs',['neige','sable','menthe','lavande','ciel']]];
-function theme(){const t=THEMES[S.theme]||THEMES.nuit,st=document.documentElement.style;['--bg','--g','--a1','--a2','--h1','--h2','--h3','--h4','--sheet'].forEach((k,i)=>st.setProperty(k,t[i+1]));$('meta[name=theme-color]').content=t[1];document.documentElement.classList.toggle('light',!!t[11])}
-function lookView(){const cur=THEMES[S.theme]?S.theme:'nuit';
- open(`<div class="r"><button data-a="set">‹ Réglages</button>${close}</div><p><b style="font-size:18px">Apparence</b></p><small>Touche un thème pour l’appliquer.</small>
- ${GROUPS.map(([g,ids])=>`<p><b>${g}</b></p><div class="themes">${ids.map(id=>{const t=THEMES[id];return`<button data-a="theme" data-id="${id}" aria-pressed="${id===cur}"><b>${t[0]}${id===cur?' ✓':''}</b><span>${(t[10]||(t[11]?[t[1],t[5],t[2],t[6]]:[t[4],t[2],t[6],t[1]])).map(c=>`<i style="background:${c}"></i>`).join('')}</span></button>`}).join('')}</div>`).join('')}`)}
+// Automatique : S.auto = {light, dark} suit le réglage clair/sombre de l'appareil.
+const darkMq=matchMedia('(prefers-color-scheme: dark)');
+const themeId=()=>{const id=S.auto?S.auto[darkMq.matches?'dark':'light']:S.theme;return THEMES[id]?id:'nuit'};
+darkMq.addEventListener('change',()=>theme());
+function theme(){const t=THEMES[themeId()],st=document.documentElement.style;['--bg','--g','--a1','--a2','--h1','--h2','--h3','--h4','--sheet'].forEach((k,i)=>st.setProperty(k,t[i+1]));$('meta[name=theme-color]').content=t[1];document.documentElement.classList.toggle('light',!!t[11])}
+function lookView(){const chosen=S.auto?[S.auto.light,S.auto.dark]:[themeId()];
+ open(`<div class="r"><button data-a="set">‹ Réglages</button>${close}</div><p><b style="font-size:18px">Apparence</b></p><label style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="auto" style="width:22px;height:22px" ${S.auto?'checked':''}>Suivre le mode clair / sombre de l’appareil</label>
+ <small>${S.auto?`Touche un thème clair pour le jour et un thème sombre pour la nuit.<br>Clair : ${THEMES[S.auto.light][0]}. Sombre : ${THEMES[S.auto.dark][0]}.`:'Touche un thème pour l’appliquer.'}</small>
+ ${GROUPS.map(([g,ids])=>`<p><b>${g}</b></p><div class="themes">${ids.map(id=>{const t=THEMES[id];return`<button data-a="theme" data-id="${id}" aria-pressed="${chosen.includes(id)}"><b>${t[0]}${chosen.includes(id)?' ✓':''}</b><span>${(t[10]||(t[11]?[t[1],t[5],t[2],t[6]]:[t[4],t[2],t[6],t[1]])).map(c=>`<i style="background:${c}"></i>`).join('')}</span></button>`}).join('')}</div>`).join('')}`)
+ $('#auto').onchange=e=>{const id=themeId();if(e.target.checked)S.auto={light:THEMES[id][11]?id:'neige',dark:THEMES[id][11]?'nuit':id};else{S.theme=id;S.auto=false}save();render();lookView()}}
 function accountView(){open(`<div class="r"><b>Compte</b>${close}</div>${accountBox()}`)}
 const unit=t=>`<small>(en ${t})</small>`;
 function settings(){const fields=(id,a,max)=>`<div class="m">${a.map((v,j)=>`<div><label><small>${NM[j]}</small><input id="${id}${j}" type="number" inputmode="numeric" min="0" ${max?'max="100"':''} value="${v}"></label></div>`).join('')}</div>`;
@@ -544,7 +550,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='copy'){const x=parse(date);x.setDate(x.getDate()-1);const l=(S.days[iso(x)]?.items||[]).filter(t=>m===1?SNACK.includes(t.m):t.m===m);if(!l.length)return alert('Rien à copier : ce repas était vide la veille.');keep().items.push(...l.map(t=>({...t})));save()}
  else if(a==='set')return settings();else if(a==='account')return accountView();else if(a==='meals')return meals(m);
   else if(a==='take'){const key=date+'|'+b.dataset.id;if(S.taken[key])delete S.taken[key];else S.taken[key]=true;save()}
-  else if(a==='look')return lookView();else if(a==='theme'){S.theme=b.dataset.id;save();render();return lookView()}
+  else if(a==='look')return lookView();else if(a==='theme'){if(S.auto)S.auto={...S.auto,[THEMES[b.dataset.id][11]?'light':'dark']:b.dataset.id};else S.theme=b.dataset.id;save();render();return lookView()}
   else if(a==='supps')return suppList();else if(a==='supp')return suppForm(b.dataset.id);
   else if(a==='fav'){const f=S.foods[k];if(f.fav)delete f.fav;else f.fav=true;save();b.textContent=f.fav?'★':'☆';b.setAttribute('aria-pressed',!!f.fav);favorites(m);return}
   else if(a==='cutyes'||a==='cutno')return cutDecide(a==='cutyes');else if(a==='ok')return apply();
