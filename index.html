@@ -1,0 +1,78 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nutri">
+<title>Nutri Control</title><style>
+:root{color-scheme:dark;--g:#2ecc71;--c:#1c1e22;--m:#a9adb4}
+*{box-sizing:border-box}body{margin:0;background:#121316;color:#fff;font:15px system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:1000px;margin:auto;padding:14px}
+button,input,select{font:inherit;color:#fff;background:#25282d;border:0;border-radius:12px;min-height:44px;padding:0 12px}
+input[type=range]{accent-color:var(--g);padding:0;flex:1;min-width:0}
+.ok{background:#1f5c3a;font-weight:600}.r{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.b{background:var(--c);border-radius:14px;padding:12px;margin:10px 0}
+.m{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.m div{background:#25282d;border-radius:10px;padding:8px}
+.m b{font-size:20px;display:block}small{color:var(--m)}.o{color:#ffb020}
+.grid{columns:2 340px;column-gap:14px}.grid .b{break-inside:avoid}
+label{display:block;margin:8px 0}label input,label select{width:100%}
+dialog{background:var(--c);color:#fff;border:0;border-radius:18px;width:min(460px,96vw);max-height:92vh;padding:14px}
+dialog::backdrop{background:#000a}
+</style></head><body><main id="app"></main><dialog id="dlg"></dialog><script>
+const KEY='nutri1',MEALS=['Petit-déjeuner','Collation du matin','Déjeuner','Collation de l’après-midi','Dîner','Collation du soir'],MAIN=[0,2,4],NM=['Protéines','Glucides','Lipides'],DAYS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),n=v=>Math.round(v),kc=a=>4*a[0]+4*a[1]+9*a[2];
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),parse=s=>new Date(s+'T12:00');
+let S={goals:{train:[170,198,70],rest:[170,198,70]},week:[0,1,1,0,1,1,0],pct:[[30,30,30],[40,40,40],[30,30,30]],foods:[],days:{}},canSave=true,date=iso(new Date());
+try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){canSave=false}
+function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Enregistrement impossible : exporte tes données depuis les réglages.')}}
+const fresh=d=>{const t=S.week[parse(d).getDay()]?'train':'rest';return{type:t,goal:[...S.goals[t]],pct:S.pct.map(x=>[...x]),items:[]}};
+const day=()=>S.days[date]||fresh(date),keep=()=>S.days[date]||(S.days[date]=fresh(date));
+const sum=l=>l.reduce((a,i)=>{const f=i.q/100;return[a[0]+i.v[0]*f,a[1]+i.v[1]*f,a[2]+i.v[2]*f,a[3]+i.kcal*f]},[0,0,0,0]);
+function target(d,m){const k=MAIN.indexOf(m);if(k<0)return null;
+ return[0,1,2].map(j=>{let t=d.goal[j]*d.pct[k][j]/100;
+  [1,3,5].filter(s=>s<m).forEach(s=>{const later=MAIN.filter(x=>x>s),tot=later.reduce((a,x)=>a+d.pct[MAIN.indexOf(x)][j],0);if(tot)t-=sum(d.items.filter(i=>i.m===s))[j]*d.pct[k][j]/tot});
+  return Math.max(0,t)})}
+const left=v=>`<b class="${n(v)<0?'o':''}">${n(Math.abs(v))} g</b><small>${n(v)<0?'dépassé':'restants'}</small>`;
+const macros=(t,c)=>'<div class="m">'+[0,1,2].map(j=>`<div><small>${NM[j]}</small>${left(t[j]-c[j])}<br><small>${n(c[j])} / ${n(t[j])} g</small></div>`).join('')+'</div>';
+const kleft=v=>`<span class="${n(v)<0?'o':''}">${n(Math.abs(v))} kcal ${n(v)<0?'dépassées':'restantes'}</span>`;
+function render(){const d=day(),c=sum(d.items);
+ $('#app').innerHTML=`<div class="r"><button data-a="prev" aria-label="Jour précédent">‹</button><b>${parse(date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><button data-a="next" aria-label="Jour suivant">›</button></div>
+ ${canSave?'':'<p class="o">Lecture des données impossible : rien ne sera enregistré.</p>'}
+ <div class="r"><button class="ok" data-a="type">${d.type==='train'?'Entraînement':'Repos'} ⇄</button><button data-a="set">Réglages</button></div>
+ <div class="b"><b style="font-size:24px">${kleft(kc(d.goal)-c[3])}</b><br><small>${n(c[3])} consommées sur ${n(kc(d.goal))}</small>${macros(d.goal,c)}</div><div class="grid">`+
+ MEALS.map((name,m)=>{const l=d.items.filter(i=>i.m===m),t=target(d,m),s=sum(l);return`<section class="b"><div class="r"><b>${name}</b><small>${t?kleft(kc(t)-s[3]):n(s[3])+' kcal'}</small></div>${t?macros(t,s):''}
+ ${l.map(i=>`<div class="r" style="flex-wrap:nowrap"><button style="flex:1;text-align:left" data-a="edit" data-i="${d.items.indexOf(i)}">${esc(i.name)}, ${i.q} g <small>${n(i.kcal*i.q/100)} kcal</small></button><button data-a="del" data-i="${d.items.indexOf(i)}" aria-label="Supprimer">✕</button></div>`).join('')}
+ <div class="r" style="margin-top:8px"><button class="ok" data-a="add" data-m="${m}">+ Aliment</button><button data-a="copy" data-m="${m}">Copier la veille</button></div></section>`}).join('')+'</div>'}
+function open(h){$('#dlg').innerHTML=h;if(!$('#dlg').open)$('#dlg').showModal()}
+const close='<button data-a="close">Fermer</button>';
+function pick(m){open(`<div class="r"><b>${MEALS[m]}</b>${close}</div><label>Rechercher<input id="s"></label><div id="list"></div><button class="ok" data-a="new" data-m="${m}" style="width:100%">Créer un aliment</button>`);
+ const list=()=>{const q=$('#s').value.toLowerCase();$('#list').innerHTML=S.foods.map((f,k)=>[f,k]).filter(([f])=>f.name.toLowerCase().includes(q)).sort((a,b)=>(b[0].used||0)-(a[0].used||0)).map(([f,k])=>`<div class="r" style="flex-wrap:nowrap;margin:6px 0"><button style="flex:1;text-align:left" data-a="choose" data-m="${m}" data-k="${k}">${esc(f.name)}</button><button data-a="new" data-m="${m}" data-k="${k}">Modifier</button></div>`).join('')||'<p><small>Aucun aliment. Crée le premier à partir de son étiquette.</small></p>'};$('#s').oninput=list;list()}
+function form(m,k){const f=S.foods[k]||{name:'',v:['','',''],kcal:''};
+ open(`<form id="f"><div class="r"><b>Aliment, pour 100 g</b>${close.replace('<button','<button type="button"')}</div><label>Nom (précise cru ou cuit)<input name="name" required value="${esc(f.name)}"></label>${[0,1,2].map(j=>`<label>${NM[j]} (g)<input name="v${j}" type="number" step="0.1" min="0" max="100" required value="${f.v[j]}"></label>`).join('')}<label>Calories (vide : calculées)<input name="kcal" type="number" step="1" min="0" value="${f.kcal}"></label><button class="ok" style="width:100%">Enregistrer</button></form>`);
+ $('#f').onsubmit=e=>{e.preventDefault();const x=e.target.elements,v=[0,1,2].map(j=>+x['v'+j].value),o={name:x.name.value.trim(),v,kcal:x.kcal.value===''?kc(v):+x.kcal.value,used:f.used};if(S.foods[k])S.foods[k]=o;else k=S.foods.push(o)-1;save();amount(m,o,k)}}
+function amount(m,food,k,idx){const d=day(),others=d.items.filter((_,i)=>i!==idx),t=target(d,m)||d.goal,base=sum(target(d,m)?others.filter(i=>i.m===m):others);
+ let q=idx===undefined?100:d.items[idx].q;const max=Math.max(500,q);
+ open(`<div class="r"><b>${esc(food.name)}</b>${close}</div><div class="b" id="live"></div><label>Quantité : <b id="qv"></b></label><div class="r" style="flex-wrap:nowrap"><button id="mi" aria-label="Retirer 1 g">−</button><input id="q" type="range" min="0" max="${max}" value="${q}" aria-label="Quantité en grammes"><button id="pl" aria-label="Ajouter 1 g">+</button></div><button class="ok" id="okb" style="width:100%;margin-top:14px">${idx===undefined?'Ajouter':'Modifier'}</button>`);
+ const up=v=>{q=Math.min(max,Math.max(0,v));$('#q').value=q;$('#qv').textContent=q+' g';const a=sum([{...food,q}]),c=[0,1,2,3].map(j=>base[j]+a[j]);
+  $('#live').innerHTML=`<small>${target(d,m)?'Reste pour ce repas':'Reste pour la journée'} après ajout</small><br><b style="font-size:30px">${kleft(kc(t)-c[3])}</b><br><small>Cet ajout : ${n(a[3])} kcal</small>${macros(t,c)}`;$('#okb').disabled=!q};
+ $('#q').oninput=e=>up(+e.target.value);$('#mi').onclick=()=>up(q-1);$('#pl').onclick=()=>up(q+1);up(q);
+ $('#okb').onclick=()=>{const r=keep();if(idx===undefined){r.items.push({m,q,name:food.name,v:[...food.v],kcal:food.kcal});if(S.foods[k])S.foods[k].used=Date.now()}else r.items[idx].q=q;save();$('#dlg').close();render()}}
+function settings(){const row=(id,l,a)=>`<div class="b"><b>${l}</b><div class="m">${a.map((v,j)=>`<label><small>${NM[j]}</small><input id="${id}${j}" type="number" min="0" value="${v}"></label>`).join('')}</div></div>`;
+ open(`<div class="r"><b>Réglages</b>${close}</div>${row('train','Entraînement (g)',S.goals.train)}${row('rest','Repos (g)',S.goals.rest)}${MAIN.map((m,k)=>row('p'+k,MEALS[m]+' (%)',S.pct[k])).join('')}
+ <div class="b"><b>Jours d’entraînement</b><br>${[1,2,3,4,5,6,0].map(i=>`<label style="display:inline-block;margin-right:12px"><input type="checkbox" id="w${i}" style="width:auto;min-height:20px" ${S.week[i]?'checked':''}> ${DAYS[i]}</label>`).join('')}</div>
+ <button class="ok" data-a="ok" style="width:100%">Enregistrer</button><div class="r" style="margin-top:12px"><button data-a="exp">Exporter mes données</button><label>Importer<input type="file" id="imp" accept=".json"></label></div>`);
+ $('#imp').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!o.goals||!o.days||!Array.isArray(o.foods))throw 0;if(!confirm('Remplacer toutes les données actuelles ?'))return;S=o;canSave=true;save();$('#dlg').close();render()}catch(x){alert('Ce fichier n’est pas une sauvegarde valide.')}}}
+function apply(){const g=id=>[0,1,2].map(j=>+$('#'+id+j).value),p=MAIN.map((_,k)=>g('p'+k));
+ if([0,1,2].some(j=>p[0][j]+p[1][j]+p[2][j]!==100))return alert('Chaque macro doit totaliser 100 % sur les trois repas.');
+ S.goals={train:g('train'),rest:g('rest')};S.pct=p;S.week=[0,1,2,3,4,5,6].map(i=>+$('#w'+i).checked);
+ const today=iso(new Date());for(const k in S.days)if(k>=today)S.days[k]={...fresh(k),items:S.days[k].items};save();$('#dlg').close();render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a}=b.dataset,m=+b.dataset.m,i=+b.dataset.i,k=b.dataset.k===undefined?-1:+b.dataset.k;
+ if(a==='prev'||a==='next'){const x=parse(date);x.setDate(x.getDate()+(a==='next'?1:-1));date=iso(x)}
+ else if(a==='type'){const r=keep();r.type=r.type==='train'?'rest':'train';r.goal=[...S.goals[r.type]];save()}
+ else if(a==='add')return pick(m);else if(a==='new')return form(m,k);else if(a==='choose')return amount(m,S.foods[k],k);
+ else if(a==='edit'){const it=day().items[i];return amount(it.m,it,-1,i)}
+ else if(a==='del'){if(!confirm('Supprimer cet aliment du repas ?'))return;keep().items.splice(i,1);save()}
+ else if(a==='copy'){const x=parse(date);x.setDate(x.getDate()-1);const l=(S.days[iso(x)]?.items||[]).filter(t=>t.m===m);if(!l.length)return alert('Rien à copier : ce repas était vide la veille.');keep().items.push(...l.map(t=>({...t})));save()}
+ else if(a==='set')return settings();else if(a==='ok')return apply();
+ else if(a==='exp'){const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));u.download='nutri-sauvegarde-'+iso(new Date())+'.json';u.click();return}
+ else if(a==='close')return $('#dlg').close();
+ render()});
+render();
+</script></body></html>
