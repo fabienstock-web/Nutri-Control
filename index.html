@@ -551,7 +551,7 @@ function settings(){const fields=(id,a,max)=>`<div class="m">${a.map((v,j)=>`<di
   ${MAIN.map((m,k)=>`<div class="b set"><h3>${MEALS[m]} ${unit('pourcentage')}</h3><div class="sl"><input type="range" id="s${k}" min="0" max="100" aria-label="${MEALS[m]} : les trois macros au même pourcentage"><output id="o${k}"></output></div>${fields('p'+k,S.pct[k],true)}</div>`).join('')}
   <p id="tot" role="status"></p>
   </div></div>
-  <button class="ok" data-a="ok" style="width:100%">Enregistrer</button><div class="r" style="margin-top:12px"><button data-a="exp">Exporter mes données</button><label>Importer<input type="file" id="imp" accept=".json"></label></div>`);
+  <button class="ok" data-a="ok" style="width:100%">Enregistrer</button><div class="r" style="margin-top:12px"><button data-a="csv">Exporter en CSV (Excel)</button><button data-a="exp">Sauvegarde complète</button><label>Restaurer une sauvegarde<input type="file" id="imp" accept=".json"></label></div>`);
   split();
   $('#imp').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!o.goals||!o.days||!Array.isArray(o.foods))throw 0;if(!confirm('Remplacer toutes les données actuelles ?'))return;S=o;complete();canSave=true;save();$('#dlg').close();render()}catch(x){alert('Ce fichier n’est pas une sauvegarde valide.')}}}
 // Curseurs de répartition : un repas à la fois, les trois macros ensemble, total limité à 100 %.
@@ -589,6 +589,21 @@ function apply(){const g=id=>[0,1,2].map(j=>+$('#'+id+j).value),p=MAIN.map((_,k)
  if([0,1,2].some(j=>p[0][j]+p[1][j]+p[2][j]!==100))return alert('Chaque macro doit totaliser 100 % sur les trois repas.');
  S.goals={train:g('train'),rest:g('rest')};S.target=+$('#cible').value||0;S.pct=p;S.week=[0,1,2,3,4,5,6].map(i=>+$('#w'+i).checked);
  const today=iso(new Date());for(const k in S.days)if(k>=today)S.days[k]={...fresh(k),items:S.days[k].items};save();$('#dlg').close();render()}
+// Export CSV pour Excel ou Numbers en français : point-virgule, virgule décimale, UTF-8 avec BOM.
+const cell=v=>{if(typeof v==='number')return String(Math.round(v*10)/10).replace('.',',');let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return/[;"\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+const filledDays=()=>Object.keys(S.days).filter(k=>S.days[k].items.length).sort(),frDate=k=>k.split('-').reverse().join('/'),kind=d=>d.type==='train'?'Entraînement':'Repos';
+const CSV={
+ journal:['Journal des aliments',()=>[['Date','Jour','Repas','Aliment','Quantité (g)','Calories (kcal)','Protéines (g)','Glucides (g)','Lipides (g)'],
+  ...filledDays().flatMap(k=>{const d=S.days[k];return[...d.items].sort((a,b)=>a.m-b.m).map(i=>{const t=sum([i]);return[frDate(k),kind(d),MEALS[i.m],i.name,i.q,t[3],t[0],t[1],t[2]]})})]],
+ jours:['Totaux par jour',()=>[['Date','Jour','Calories (kcal)','Objectif (kcal)','Protéines (g)','Objectif protéines (g)','Glucides (g)','Objectif glucides (g)','Lipides (g)','Objectif lipides (g)'],
+  ...filledDays().map(k=>{const d=eff(k),t=sum(d.items);return[frDate(k),kind(d),t[3],kc(d.goal),t[0],d.goal[0],t[1],d.goal[1],t[2],d.goal[2]]})]],
+ mesures:['Poids et mensurations',()=>[['Date',...BODY.map(x=>x[1])],...Object.keys(S.body).sort().map(k=>[frDate(k),...BODY.map(([f])=>S.body[k][f]??'')])]]};
+function csvView(){open(`<div class="r"><b>Export CSV</b>${close}</div><p><small>Pour Excel ou Numbers. Choisis un fichier.</small></p>${Object.entries(CSV).map(([id,[l]])=>`<button data-a="file" data-id="${id}" style="width:100%;margin-top:10px;text-align:left">${l}</button>`).join('')}`)}
+async function csvFile(id){const[label,rows]=CSV[id],r=rows();if(r.length<2)return alert('Rien à exporter pour le moment.');
+ const name='nutri-'+id+'-'+iso(new Date())+'.csv',file=new File(['\ufeff'+r.map(l=>l.map(cell).join(';')).join('\r\n')+'\r\n'],name,{type:'text/csv'});
+ // Sur iPhone et iPad, la feuille de partage permet d'enregistrer dans Fichiers ou d'envoyer.
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+ const u=document.createElement('a');u.href=URL.createObjectURL(file);u.download=name;u.click();setTimeout(()=>URL.revokeObjectURL(u.href),1000)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a}=b.dataset,m=+b.dataset.m,i=+b.dataset.i,k=b.dataset.k===undefined?-1:+b.dataset.k;
  if(a==='prev'||a==='next'){const x=parse(date);x.setDate(x.getDate()+(a==='next'?1:-1));date=iso(x)}
  else if(a==='type'){const r=keep();r.type=r.type==='train'?'rest':'train';r.goal=[...S.goals[r.type]];save()}
@@ -603,6 +618,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(a==='fav'){const f=S.foods[k];if(f.fav)delete f.fav;else f.fav=true;save();b.textContent=f.fav?'★':'☆';b.setAttribute('aria-pressed',!!f.fav);favorites(m);return}
   else if(a==='cutyes'||a==='cutno')return cutDecide(a==='cutyes');else if(a==='ok')return apply();
  else if(a==='exp'){const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));u.download='nutri-sauvegarde-'+iso(new Date())+'.json';u.click();return}
+ else if(a==='csv')return csvView();else if(a==='file')return csvFile(b.dataset.id);
  else if(a==='close')return $('#dlg').close();
  else if(a==='week')return weekView();else if(a==='body')return bodyView();else if(a==='yes'||a==='no')return decide(a==='yes');else if(a==='est')return estimate(b.dataset.d);
  else if(a==='view'){view=b.dataset.v;fresh_=true;scrollTo(0,0)}
