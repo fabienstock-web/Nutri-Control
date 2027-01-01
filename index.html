@@ -74,6 +74,8 @@ video{width:100%;max-height:45vh;border-radius:16px;background:#000;object-fit:c
 .items .r{flex-wrap:nowrap;gap:4px}.items .r+.r{border-top:1px solid #ffffff12}
 .items button{background:none;box-shadow:none;border-radius:10px;padding:8px 6px}.items button[data-a=edit]{flex:1;text-align:left}.items button[data-a=del]{color:var(--m);min-width:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border-radius:22px}
+#body{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.b{-webkit-backdrop-filter:blur(3px) saturate(150%);backdrop-filter:blur(3px) saturate(150%)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 label{display:block;margin:8px 0}label input,label select{width:100%}textarea{width:100%;font:inherit;color:#fff;background:#25282d;border:0;border-radius:12px;padding:10px}
 dialog{background:var(--c);color:#fff;border:0;border-radius:18px;width:min(460px,96vw);max-height:92vh;padding:14px}
@@ -475,6 +477,39 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='in'||a==='up')return account(a);else if(a==='out')return logout();else if(a==='destroy')return destroy();else if(a==='sync'){$('#dlg').close();return sync()}
  render()});
 if(location.hash.includes('access_token')||location.hash.includes('error'))history.replaceState(null,'',location.pathname);
+// Fond : silhouette athlétique esquissée en fil de fer, qui pivote avec le défilement.
+(()=>{const cv=document.createElement('canvas');cv.id='body';cv.setAttribute('aria-hidden','true');document.body.prepend(cv);
+const lines=[],g=cv.getContext('2d');
+// Chaque membre : [hauteur, centre x, centre z, demi-largeur, demi-profondeur], de haut en bas.
+const head=[[8,0,0,14,16],[30,0,0,40,46],[65,0,0,49,57],[100,0,0,43,50],[128,0,6,27,32],[140,0,6,16,20]];
+const neck=[[125,0,0,30,32],[160,0,0,34,34],[180,0,0,52,40]];
+const torso=[[172,0,0,48,38],[195,0,0,118,50],[215,0,0,138,58],[250,0,4,128,74],[285,0,4,112,72],[320,0,0,98,58],[370,0,0,80,50],[425,0,0,72,47],[465,0,0,82,54],[500,0,-4,92,62],[535,0,-2,86,54]];
+const arm=[[197,132,0,22,24],[215,150,0,40,40],[250,163,0,38,38],[290,170,0,34,37],[330,175,0,29,31],[372,182,0,21,22],[405,190,2,30,29],[450,199,4,23,21],[505,209,6,14,12],[535,213,8,20,10],[565,216,10,18,9],[590,217,11,7,5]];
+const leg=[[505,46,0,46,54],[565,53,2,50,55],[630,52,2,44,46],[690,50,2,29,31],[715,50,4,27,30],[750,53,-2,33,38],[800,55,-4,34,39],[865,57,0,21,23],[935,59,0,14,17],[968,61,12,20,34],[990,62,24,19,46]];
+const at=(s,y)=>{let i=0;while(i<s.length-2&&y>s[i+1][0])i++;const a=s[i],b=s[i+1],t=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0])));return a.map((v,j)=>v+(b[j]-v)*t)};
+function tube(s,side=1,step=20,n=12){const y0=s[0][0],y1=s[s.length-1][0],pt=(y,a)=>{const[,x,z,rx,rz]=at(s,y);return[side*x+rx*Math.cos(a),y,z+rz*Math.sin(a)]};
+ for(let y=y0;y<=y1;y+=step)lines.push({w:.6,p:Array.from({length:37},(_,i)=>pt(y,i*Math.PI/18))});
+ for(let k=0;k<n;k++)lines.push({w:1,p:Array.from({length:49},(_,i)=>pt(y0+(y1-y0)*i/48,k*2*Math.PI/n))})}
+tube(head,1,22,10);tube(neck,1,25,8);tube(torso,1,24,14);for(const s of [1,-1]){tube(arm,s,22,8);tube(leg,s,24,10)}
+// Reliefs musculaires posés sur le torse (face et dos)
+const skin=(x,y,f)=>{const[,,z,rx,rz]=at(torso,y);return[x,y,z+f*rz*Math.sqrt(Math.max(0,1-(x/rx)**2))*1.02]};
+const mark=(f,fx,fy)=>lines.push({w:2.2,p:Array.from({length:21},(_,i)=>skin(fx(i/20),fy(i/20),f))});
+mark(1,()=>0,t=>205+265*t);
+for(const s of [1,-1]){mark(1,t=>s*(4+100*t),t=>288+8*Math.sin(Math.PI*t)-45*t*t);mark(1,t=>s*(10+95*t),t=>205-6*Math.sin(Math.PI*t)+30*t);
+ for(const y of [325,360,395])mark(1,t=>s*(3+36*t),t=>y+5*t*t);mark(1,t=>s*(40+6*Math.sin(Math.PI*t)),t=>305+150*t);mark(1,t=>s*(78-38*t),t=>400+95*t);
+ mark(-1,t=>s*(14+75*Math.sin(Math.PI*t)),t=>225+85*t);mark(-1,t=>s*(95-85*t),t=>285+140*t);mark(-1,t=>s*(4+75*t),t=>530-34*Math.sin(Math.PI*t))}
+mark(-1,()=>0,t=>185+300*t);
+let waiting=false;
+function draw(){waiting=false;const W=innerWidth,H=innerHeight,r=Math.min(2,devicePixelRatio||1);
+ if(cv.width!==W*r||cv.height!==H*r){cv.width=W*r;cv.height=H*r}g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches,a=.45+(still?0:scrollY/160),cos=Math.cos(a),sin=Math.sin(a),
+  k=Math.min(H*.9/1000,W*.95/460),cx=W/2+(W>=760?115:0),top=(H-1000*k)/2;
+ const passes=[[],[]];
+ for(const l of lines){let prev;for(const[x,y,z]of l.p){const p=[cx+(x*cos+z*sin)*k,top+y*k,z*cos-x*sin];if(prev)passes[prev[2]+p[2]>0?1:0].push([prev,p,l.w]);prev=p}}
+ passes.forEach((segs,front)=>{for(const w of [.6,1,2.2]){g.beginPath();for(const[p,q,lw]of segs)if(lw===w){g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}
+   g.lineWidth=w;g.strokeStyle=`rgba(150,215,255,${(front?.34:.1)*(w===2.2?1.7:1)})`;g.stroke()}})}
+const ask=()=>{if(!waiting){waiting=true;requestAnimationFrame(draw)}};
+addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);draw()})();
 render();sync().then(reminder);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync().then(reminder)});
