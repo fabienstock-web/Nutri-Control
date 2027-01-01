@@ -89,6 +89,7 @@ dialog::backdrop{background:#000a}
 .themes i{display:block;position:relative;width:100%;height:84px;border-radius:13px;overflow:hidden;border:1px solid #ffffff30;--k:#ffffff1c;--r:#ffffff26;background:radial-gradient(70% 55% at 0 0,color-mix(in srgb,var(--x) 60%,transparent),transparent 75%),radial-gradient(70% 55% at 100% 45%,color-mix(in srgb,var(--y) 55%,transparent),transparent 75%),radial-gradient(70% 50% at 20% 100%,color-mix(in srgb,var(--z) 45%,transparent),transparent 75%),var(--b)}
 .themes i.day{--k:#ffffffe6;--r:#00000017;border-color:#00000026}
 .themes i::before{content:"";position:absolute;left:8px;right:8px;top:8px;height:46px;border-radius:10px;background:var(--k)}
+.themes i.art::before{display:none}.themes i svg{position:absolute;inset:0;width:100%;height:100%}.themes i.art s{box-shadow:0 0 0 2px #ffffffd0}
 .themes u{position:absolute;left:50%;top:13px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:conic-gradient(var(--g) 0 68%,var(--r) 0);-webkit-mask:radial-gradient(circle,transparent 10px,#000 11px);mask:radial-gradient(circle,transparent 10px,#000 11px)}
 .themes s{position:absolute;left:14px;right:14px;bottom:9px;height:13px;border-radius:7px;background:linear-gradient(180deg,var(--a1),var(--a2))}
 /* Nuit : halos atténués */
@@ -540,8 +541,41 @@ const THEMES={nuit:['Nuit','#0b0d12','#34d17f','#2a8f5e','#17553a','#1fa565','#3
  menthe:['Menthe et pêche','#e9f6ef','#0f766e','#0f766e','#0a5a54','#8ee3c2','#ffc2a1','#b8e6f0','#ffe0a3','#f7fcf9',0,1],
  lavande:['Lavande','#efeafa','#6d3fc4','#6d3fc4','#522d99','#c4b0f5','#f5b8dc','#b9c9fb','#e4d4ff','#faf8ff',0,1],
  ciel:['Ciel','#e6f1fb','#1a63b0','#1f6fbd','#15528e','#a8d4f7','#ffd6a5','#c7e3ff','#b9f0e4','#f7fbff',0,1]};
+// Thèmes tirés de 13 palettes : [nom, fond, accent, bouton haut, bouton bas, 4 halos, panneaux, clair]
+const PAL={
+ paysage:['Paysage apaisant','#edeae5','#026670','#026670','#024e56','#9fedd7','#fce181','#fef9c7','#9fedd7','#faf8f4',1,'land',['#026670','#9fedd7','#fef9c7','#fce181','#edeae5']],
+ nature:['Proche de la nature','#f7f9fb','#2a617c','#31708e','#24546b','#8fc1e3','#5085a5','#687864','#8fc1e3','#ffffff',1,'fall',['#687864','#31708e','#5085a5','#8fc1e3','#f7f9fb']],
+ pastels:['Rose et pastels','#f0ebf4','#ad2069','#c22f7b','#8f1f59','#f172a1','#b39bc8','#a1c3d1','#e64398','#faf8fc',1,'waves',['#a1c3d1','#b39bc8','#f0ebf4','#f172a1','#e64398']],
+ chaleureux:['Minimal chaleureux','#eae7dc','#a8322a','#c4453b','#93302a','#d8c3a5','#e98074','#8e8d8a','#e85a4f','#f7f5ee',1,'dial',['#eae7dc','#d8c3a5','#8e8d8a','#e98074','#e85a4f']],
+ accessible:['Élégant accessible','#eee2dc','#123c69','#ac3b61','#7f2a47','#edc7b7','#ac3b61','#bab2b5','#123c69','#f8f1ee',1,'brush',['#edc7b7','#eee2dc','#bab2b5','#123c69','#ac3b61']],
+ terreux:['Naturel et terreux','#fbeec1','#5b5722','#6f6a2f','#504c20','#daad86','#659dbd','#8d8741','#bc986a','#fdf6dc',1,'hills',['#8d8741','#659dbd','#daad86','#bc986a','#fbeec1']],
+ sophistique:['Sophistiqué','#e8eaee','#3b5a73','#557a95','#3f5c72','#7395ae','#b1a296','#938e94','#557a95','#f6f7f9',1,'peaks',['#5d5c61','#938e94','#7395ae','#557a95','#b1a296']],
+ glamour:['Glamour','#111111','#dba3ba','#a6607c','#6e3d51','#33266e','#806543','#a6607c','#542f34','#1c1718',0,'lattice',['#806543','#33266e','#111111','#542f34','#a6607c']],
+ intrepide:['Intrépide','#314455','#f09092','#9e5a63','#6f3d45','#c96567','#644e5b','#97aabd','#9e5a63','#2a3847',0,'blocks',['#314455','#644e5b','#9e5a63','#c96567','#97aabd']],
+ corporatif:['Corporatif','#112d32','#88bdbc','#356a73','#254e58','#88bdbc','#254e58','#6e6658','#4f4a41','#163a40',0,'ring',['#88bdbc','#254e58','#112d32','#4f4a41','#6e6658']],
+ texture:['Texturé dynamique','#1c3334','#e8909f','#a8506a','#733548','#376e6f','#da7b93','#2f4454','#2e151b','#21393c',0,'blobs',['#2f4454','#2e151b','#da7b93','#376e6f','#1c3334']],
+ futuriste:['Futuriste','#2c3531','#ffcb9a','#177376','#0c4a4c','#116466','#d9b08c','#d1e8e2','#ffcb9a','#2f3b37',0,'facet',['#2c3531','#116466','#d9b08c','#ffcb9a','#d1e8e2']],
+ violets:['Tons violets','#2e1114','#cfa9c4','#83677b','#64485c','#501b1d','#64485c','#83677b','#501b1d','#331a1f',0,'discs',['#2e1114','#501b1d','#64485c','#83677b','#adadad']]};
+for(const[id,[name,bg,g,a1,a2,h1,h2,h3,h4,sheet,day,art,c]]of Object.entries(PAL))THEMES[id]=[name,bg,g,a1,a2,h1,h2,h3,h4,sheet,0,day,art,c];
+// Illustrations dessinées pour l'app, aux couleurs de chaque palette.
+function artSvg(k,c){const[a,b,d,e,f]=c,P=(p,col,o=1)=>`<path d="${p}" fill="${col}" opacity="${o}"/>`,C=(x,y,r,col,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" opacity="${o}"/>`,L=(p,col,w)=>`<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}"/>`,R=(x,y,w,h,col)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`;
+ const bg={land:f,fall:f,waves:a,dial:a,brush:b,hills:b,peaks:c[2],lattice:d,blocks:e,ring:a,blobs:a,facet:a,discs:a}[k];
+ const art={land:()=>C(52,34,20,e)+C(52,34,12,d)+P('M0 62L26 46L50 58L74 42L100 56V84H0Z',b)+P('M0 74L34 56L62 70L100 60V84H0Z',a),
+  fall:()=>P('M18 34Q40 12 58 22T86 40V62H18Z',a)+R(46,26,9,38,f)+P('M0 60H100V84H0Z',b)+P('M0 72Q30 66 55 74T100 70V84H0Z',c[2])+C(76,16,7,e),
+  waves:()=>P('M0 52C25 50 35 20 60 22S85 10 100 8V84H0Z',e)+P('M0 62C28 58 40 32 62 36S88 24 100 22V84H0Z',b)+P('M0 72C30 70 42 46 66 50S90 42 100 40V84H0Z',f)+P('M0 82C30 80 46 62 68 66S92 62 100 58V84H0Z',d),
+  dial:()=>`<circle cx="50" cy="44" r="31" fill="none" stroke="${e}" stroke-width="4" stroke-dasharray="1 3"/>`+L('M30 58H62Q74 58 70 48',d,4)+L('M34 58L30 72M62 58L66 72',d,2.5)+R(36,40,26,5,f)+C(50,14,3,f),
+  brush:()=>P('M8 66Q30 52 58 60T94 54Q88 72 52 72T8 66Z',a)+C(50,34,16,d)+C(50,34,9,b)+P('M46 28L58 34L46 40Z',e)+R(30,64,40,4,f),
+  hills:()=>C(22,22,7,d)+C(74,16,5,e)+P('M30 70L68 22L100 70Z',c[2])+P('M0 70L24 40L52 70Z',d)+P('M0 66Q25 54 50 68T100 62V84H0Z',a),
+  peaks:()=>P('M26 72L40 18L68 8L82 72Z',b)+P('M50 72V30L68 24L74 72Z',a)+R(0,68,100,16,e)+R(30,44,7,28,a)+R(40,44,7,28,d)+C(32,40,4,e)+C(44,40,4,e),
+  lattice:()=>[-40,-10,20,50,80].map((x,i)=>L(`M${x} 0L${x+84} 84`,i%2?b:a,8)+L(`M${x+84} 0L${x} 84`,i%2?a:e,5)).join(''),
+  blocks:()=>R(20,14,50,13,a)+R(8,28,40,12,b)+R(28,41,54,13,c[2])+R(14,55,44,12,a)+R(36,68,40,12,d),
+  ring:()=>`<circle cx="50" cy="40" r="23" fill="none" stroke="#f4faf7" stroke-width="12"/>`+`<circle cx="50" cy="40" r="23" fill="none" stroke="${b}" stroke-width="12" stroke-dasharray="18 18.1"/>`+R(20,72,60,3,e),
+  blobs:()=>C(30,30,18,d)+C(46,42,15,d)+C(66,28,12,f)+C(62,58,20,f)+C(24,60,11,d)+C(76,46,13,d)+C(40,24,8,f)+C(27,27,7,d,.6)+C(86,72,9,f)+C(44,66,8,d),
+  facet:()=>C(50,42,32,b)+L('M50 10V74M18 42H82M27 20L73 64M73 20L27 64',e,1.5)+L('M50 10L82 42L50 74L18 42ZM27 20H73V64H27Z',d,1)+C(40,32,6,d,.8)+C(50,42,4,'#fff'),
+  discs:()=>R(10,14,34,56,c[2])+R(52,14,38,34,b)+C(50,42,22,d,.85)+C(76,62,16,e,.7)+C(22,70,12,b)+R(62,8,8,70,d)}[k]();
+ return`<svg viewBox="0 0 100 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="84" fill="${bg}"/>${art}</svg>`}
 let lookTab;
-const TABS={jour:['neige','sable','menthe','lavande','ciel'],nuit:['nuit','noir','ocean','foret','eclipse','prune','terre','couchant','marine','corail','neon']};
+const TABS={jour:['paysage','nature','pastels','chaleureux','accessible','terreux','sophistique','neige','sable','menthe','lavande','ciel'],nuit:['glamour','intrepide','corporatif','texture','futuriste','violets','nuit','noir','ocean','foret','eclipse','prune','terre','couchant','marine','corail','neon']};
 // Automatique : S.auto = {light, dark} suit le réglage clair/sombre de l'appareil.
 const darkMq=matchMedia('(prefers-color-scheme: dark)');
 const themeId=()=>{const id=S.auto?S.auto[darkMq.matches?'dark':'light']:S.theme;return THEMES[id]?id:'nuit'};
@@ -551,7 +585,7 @@ function lookView(){const tab=lookTab||(THEMES[themeId()][11]?'jour':'nuit');con
  open(`<div class="r"><button data-a="set">‹ Réglages</button>${close}</div><p><b style="font-size:18px">Apparence</b></p><label style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="auto" style="width:22px;height:22px" ${S.auto?'checked':''}>Suivre le mode clair / sombre de l’appareil</label>
  <small>${S.auto?`Choisis un thème dans chaque onglet.<br>Jour : ${THEMES[S.auto.light][0]}. Nuit : ${THEMES[S.auto.dark][0]}.`:'Touche un thème pour l’appliquer.'}</small>
  <div class="seg" style="margin:12px 0">${[['jour','☀ Jour'],['nuit','☾ Nuit']].map(([id,l])=>`<button data-a="tab" data-id="${id}" aria-pressed="${id===tab}">${l}</button>`).join('')}</div>
- <div class="themes">${TABS[tab].map(id=>{const t=THEMES[id],bg=t[11]?t[1]:`color-mix(in srgb,${t[1]} 60%,#000)`;return`<button data-a="theme" data-id="${id}" aria-pressed="${chosen.includes(id)}"><i class="${t[11]?'day':''}" style="--b:${bg};--x:${t[5]};--y:${t[6]};--z:${t[7]};--g:${t[2]};--a1:${t[3]};--a2:${t[4]}"><u></u><s></s></i><span>${t[0]}${chosen.includes(id)?' ✓':''}</span></button>`}).join('')}</div>`);
+ <div class="themes">${TABS[tab].map(id=>{const t=THEMES[id],bg=t[11]?t[1]:`color-mix(in srgb,${t[1]} 60%,#000)`;return`<button data-a="theme" data-id="${id}" aria-pressed="${chosen.includes(id)}"><i class="${t[11]?'day':''} ${t[12]?'art':''}" style="--b:${bg};--x:${t[5]};--y:${t[6]};--z:${t[7]};--g:${t[2]};--a1:${t[3]};--a2:${t[4]}">${t[12]?artSvg(t[12],t[13]):'<u></u>'}<s></s></i><span>${t[0]}${chosen.includes(id)?' ✓':''}</span></button>`}).join('')}</div>`);
  $('#auto').onchange=e=>{const id=themeId();if(e.target.checked)S.auto={light:THEMES[id][11]?id:'neige',dark:THEMES[id][11]?'nuit':id};else{S.theme=id;S.auto=false}save();render();lookView()}}
 function accountView(){open(`<div class="r"><b>Compte</b>${close}</div>${accountBox()}`)}
 const unit=t=>`<small>(en ${t})</small>`;
