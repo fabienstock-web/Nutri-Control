@@ -184,7 +184,7 @@ function render(){
   ${l.map(i=>`<div class="r" style="flex-wrap:nowrap;margin-top:6px"><button style="flex:1;text-align:left;padding:8px 12px" data-a="edit" data-i="${d.items.indexOf(i)}">${esc(i.name)}, ${i.q} g <small>${n(i.kcal*i.q/100)} kcal</small></button><button data-a="del" data-i="${d.items.indexOf(i)}" aria-label="Supprimer">✕</button></div>`).join('')}
   <div class="r" style="margin-top:8px"><button class="ok" data-a="add" data-m="${m}">+ Aliment</button><button data-a="copy" data-m="${m}">Copier la veille</button></div></details></section>`}).join('')+`</div>
   <div class="r"><button data-a="week">Semaine : ${n(w.eaten)} / ${n(w.budget)} kcal</button><button data-a="body">Mensurations</button><button data-a="est" data-d="${date}">Estimer avec une IA</button></div>`;
- document.querySelectorAll('details.meal').forEach(e=>{const k=date+e.dataset.m;e.querySelector('summary').onclick=()=>opened[k]=!e.open});
+ document.querySelectorAll('details.meal').forEach(e=>{const k=date+e.dataset.m;e.querySelector('summary').onclick=()=>{opened[k]=!e.open}});
  play()}
 // Courbes
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
