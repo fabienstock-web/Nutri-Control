@@ -201,12 +201,14 @@ const COL=['var(--P)','var(--G)','var(--L)'],ratio=(c,t)=>t>0?Math.min(1,c/t):c>
 let seen={},next={};
 const from=(key,v)=>{if(!key)return v;next[key]=v;return seen[key]||0};
 const macros=(t,c,key)=>'<div class="m">'+[0,1,2].map(j=>{const f=ratio(c[j],t[j]),a=from(key&&key+j,f);return`<div><small>${NM[j]}</small>${left(t[j]-c[j])}<br><small>${n(c[j])} / ${n(t[j])} g</small><i><u style="width:${a*100}%;background:${COL[j]};color:${COL[j]}" data-w="${f*100}"></u></i></div>`}).join('')+'</div>';
-function rings(t,c){return'<svg viewBox="0 0 180 180" role="img" aria-label="Avancement des macros">'+[78,63,48].map((r,j)=>{const C=2*Math.PI*r,f=ratio(c[j],t[j]),a=from('ring'+j,f);
+// Glucides et lipides passent au rouge dès que leur objectif est dépassé.
+const tint=(j,t,c)=>j>0&&n(t[j]-c[j])<0?'#e5383b':COL[j];
+function rings(t,c){return'<svg viewBox="0 0 180 180" role="img" aria-label="Avancement des macros">'+[78,63,48].map((r,j)=>{const C=2*Math.PI*r,f=ratio(c[j],t[j]),a=from('ring'+j,f);const col=tint(j,t,c);
   const o=(rr,w,col)=>`<circle cx="90" cy="90" r="${rr}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
   // Tube en relief : des traits superposés, du bord sombre au reflet clair.
   const tube=(w,col,rr=r)=>{const L=2*Math.PI*rr;return`<circle class="arc" cx="90" cy="90" r="${rr}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-a)}" data-off="${L*(1-f)}" opacity="${f?1:0}" transform="rotate(-90 90 90)"/>`};
   return o(r,13.6,'var(--gr1)')+o(r,11.8,'var(--gr2)')+o(r,11.8,'var(--gr3)')+o(r+4,3.4,'var(--gr4)')+o(r-4.4,1.4,'var(--gr5)')+
-   `<g style="filter:drop-shadow(0 0 1.5px ${COL[j]})">${tube(11.8,COL[j])}</g>`+tube(11.8,'#00000070')+tube(8.4,COL[j])+tube(4.6,'#ffffff40',r+.8)+tube(1.8,'#ffffff8c',r+1.6)}).join('')+'</svg>'}
+   `<g style="filter:drop-shadow(0 0 1.5px ${col})">${tube(11.8,col)}</g>`+tube(11.8,'#00000070')+tube(8.4,col)+tube(4.6,'#ffffff40',r+.8)+tube(1.8,'#ffffff8c',r+1.6)}).join('')+'</svg>'}
 function play(){document.body.getBoundingClientRect();document.querySelectorAll('#app [data-off]').forEach(e=>e.style.strokeDashoffset=e.dataset.off);document.querySelectorAll('#app [data-w]').forEach(e=>(e.style.width=e.dataset.w+'%',e.style.visibility=+e.dataset.w?'visible':'hidden'));seen=next;next={}}
 const kleft=v=>`<span class="${n(v)<0?'o':''}">${n(Math.abs(v))} kcal ${n(v)<0?'dépassées':'restantes'}</span>`;
 // Une collation est déduite des repas qui suivent le dernier repas principal saisi.
@@ -273,7 +275,7 @@ function render(){
   ${suppBand()}
   ${proposalCard()}${cutCard()}${d.cut?`<p><small>Compensation : ${n(d.cut)} g de glucides en moins aujourd’hui.</small></p>`:''}${d.items.some(i=>i.est)?'<p><small>Journée estimée</small></p>':''}
   <div class="b"><div style="text-align:center"><b style="font-size:36px;font-weight:800" class="${n(rest)<0?'o':''}">${n(Math.abs(rest))} kcal</b><br><small>${n(rest)<0?'dépassées':'restantes'} : ${n(c[3])} consommées sur ${n(kc(d.goal))}</small></div>
-  <div class="hero">${rings(d.goal,c)}<div class="leg">${[0,1,2].map(j=>{const r=d.goal[j]-c[j];return`<div><span class="dot" style="background:${COL[j]}"></span><small>${NM[j]}</small><br><b class="${n(r)<0?'o':''}">${n(Math.abs(r))} g</b> <small>${n(r)<0?'dépassés':'restants'}</small><br><small>${n(c[j])} / ${n(d.goal[j])} g</small></div>`}).join('')}</div></div></div><div class="grid">`+
+  <div class="hero">${rings(d.goal,c)}<div class="leg">${[0,1,2].map(j=>{const r=d.goal[j]-c[j];return`<div><span class="dot" style="background:${tint(j,d.goal,c)}"></span><small>${NM[j]}</small><br><b class="${n(r)<0?'o':''}">${n(Math.abs(r))} g</b> <small>${n(r)<0?'dépassés':'restants'}</small><br><small>${n(c[j])} / ${n(d.goal[j])} g</small></div>`}).join('')}</div></div></div><div class="grid">`+
   [0,2,1,4].map(m=>{const name=MEALS[m],l=d.items.filter(i=>m===1?SNACK.includes(i.m):i.m===m),t=target(d,m),s=sum(l),isOpen=opened[date+m]??m===current;
   return`<section class="b"><details class="meal" data-m="${m}" ${isOpen?'open':''}><summary><div class="r" style="flex-wrap:nowrap"><b><span class="chev">›</span>${name}</b><small>${t?kleft(kc(t)-s[3]):n(s[3])+' kcal'}</small></div>${t?`<span class="bar"><u style="width:${from('meal'+m,ratio(s[3],kc(t)))*100}%;background:var(--g);color:var(--g)" data-w="${ratio(s[3],kc(t))*100}"></u></span>`:''}</summary>${t?macros(t,s,'m'+m):''}
   ${l.length?'<div class="items">':''}${l.map(i=>`<div class="r"><button data-a="edit" data-i="${d.items.indexOf(i)}">${esc(i.name)}, ${qty(i.q,i.u)} <small>${n(i.kcal*i.q/100)} kcal</small></button><button data-a="del" data-i="${d.items.indexOf(i)}" aria-label="Supprimer">✕</button></div>`).join('')}${l.length?'</div>':''}
