@@ -42,9 +42,24 @@ function render(){const d=day(),c=sum(d.items);
  <div class="r" style="margin-top:8px"><button class="ok" data-a="add" data-m="${m}">+ Aliment</button><button data-a="copy" data-m="${m}">Copier la veille</button></div></section>`}).join('')+'</div>'}
 function open(h){$('#dlg').innerHTML=h;if(!$('#dlg').open)$('#dlg').showModal()}
 const close='<button data-a="close">Fermer</button>';
-function pick(m){open(`<div class="r"><b>${MEALS[m]}</b>${close}</div><label>Rechercher<input id="s"></label><div id="list"></div><button class="ok" data-a="new" data-m="${m}" style="width:100%">Créer un aliment</button>`);
+function pick(m){open(`<div class="r"><b>${MEALS[m]}</b>${close}</div><label>Rechercher<input id="s"></label><div id="list"></div><button class="ok" data-a="new" data-m="${m}" style="width:100%">Créer un aliment</button><button id="off" style="width:100%;margin-top:8px">Chercher dans Open Food Facts</button><div id="res"></div>`);
+ $('#off').onclick=()=>off(m);
  const list=()=>{const q=$('#s').value.toLowerCase();$('#list').innerHTML=S.foods.map((f,k)=>[f,k]).filter(([f])=>f.name.toLowerCase().includes(q)).sort((a,b)=>(b[0].used||0)-(a[0].used||0)).map(([f,k])=>`<div class="r" style="flex-wrap:nowrap;margin:6px 0"><button style="flex:1;text-align:left" data-a="choose" data-m="${m}" data-k="${k}">${esc(f.name)}</button><button data-a="new" data-m="${m}" data-k="${k}">Modifier</button></div>`).join('')||'<p><small>Aucun aliment. Crée le premier à partir de son étiquette.</small></p>'};$('#s').oninput=list;list()}
-function form(m,k){const f=S.foods[k]||{name:'',v:['','',''],kcal:''};
+async function off(m){const q=$('#s').value.trim(),res=$('#res'),btn=$('#off');
+ if(q.length<2){res.innerHTML='<p>Tape un nom dans « Rechercher », puis relance.</p>';return}
+ btn.disabled=true;res.innerHTML='<p>Recherche en cours…</p>';
+ try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=20&fields=product_name,product_name_fr,brands,nutriments&search_terms='+encodeURIComponent(q),{signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw 0;
+  const val=x=>x===undefined||x===''?'':Math.round(x*10)/10;
+  const l=(await r.json()).products.map(p=>{const u=p.nutriments||{},name=p.product_name_fr||p.product_name;return name&&{name:name+(p.brands?' ('+p.brands+')':''),v:[val(u.proteins_100g),val(u.carbohydrates_100g),val(u.fat_100g)],kcal:u['energy-kcal_100g']===undefined?'':Math.round(u['energy-kcal_100g'])}}).filter(Boolean);
+  if(!res.isConnected)return;
+  res.innerHTML=l.map((f,i)=>`<button style="width:100%;text-align:left;margin-top:6px;padding:8px 12px" data-off="${i}">${esc(f.name)}<br><small>${f.v.includes('')?'Valeurs incomplètes, à compléter':`P ${f.v[0]} · G ${f.v[1]} · L ${f.v[2]} pour 100 g`}</small></button>`).join('')||'<p>Aucun produit trouvé.</p>';
+  res.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const f=l[+b.dataset.off];
+   if(f.v.includes(''))return form(m,-1,f);
+   const o={...f,kcal:f.kcal===''?kc(f.v):f.kcal};let k=S.foods.findIndex(x=>x.name===o.name);if(k<0){k=S.foods.push(o)-1;save()}amount(m,S.foods[k],k)})
+ }catch(e){res.innerHTML='<p class="o">Open Food Facts ne répond pas. Réessaie dans une minute ou crée l’aliment.</p>'}
+ btn.disabled=false}
+function form(m,k,pre){const f=S.foods[k]||pre||{name:'',v:['','',''],kcal:''};
  open(`<form id="f"><div class="r"><b>Aliment, pour 100 g</b>${close.replace('<button','<button type="button"')}</div><label>Nom (précise cru ou cuit)<input name="name" required value="${esc(f.name)}"></label>${[0,1,2].map(j=>`<label>${NM[j]} (g)<input name="v${j}" type="number" step="0.1" min="0" max="100" required value="${f.v[j]}"></label>`).join('')}<label>Calories (vide : calculées)<input name="kcal" type="number" step="1" min="0" value="${f.kcal}"></label><button class="ok" style="width:100%">Enregistrer</button></form>`);
  $('#f').onsubmit=e=>{e.preventDefault();const x=e.target.elements,v=[0,1,2].map(j=>+x['v'+j].value),o={name:x.name.value.trim(),v,kcal:x.kcal.value===''?kc(v):+x.kcal.value,used:f.used};if(S.foods[k])S.foods[k]=o;else k=S.foods.push(o)-1;save();amount(m,o,k)}}
 function amount(m,food,k,idx){const d=day(),others=d.items.filter((_,i)=>i!==idx),t=target(d,m)||d.goal,base=sum(target(d,m)?others.filter(i=>i.m===m):others);
