@@ -86,6 +86,8 @@ dialog::backdrop{background:#000a}
 .themes{display:grid;gap:12px;margin-top:12px}.themes button{display:block;width:100%;padding:0;overflow:hidden;text-align:left;border-radius:14px}
 .themes b{display:block;padding:9px 14px;background:#fbfbfc;color:#17181a;font-size:17px}.themes span{display:flex;height:64px}.themes i{flex:1}
 .themes button[aria-pressed=true]{outline:3px solid var(--g);outline-offset:1px}
+/* Nuit : halos atténués */
+:root:not(.light) body::before{opacity:.55}
 /* Thèmes clairs */
 :root.light{color-scheme:light;--t:#0000001a;--m:#4c535c;--c:#ffffff;--ink:#16181b;--gr1:#00000026;--gr2:#ffffff;--gr3:#0000000f;--gr4:#0000001f;--gr5:#ffffff;--edge:inset 0 1px 0 #ffffffcc,inset 0 -1px 0 #0000000f}
 .light body,.light button,.light input,.light select,.light textarea,.light dialog{color:#16181b}
@@ -490,16 +492,18 @@ const THEMES={nuit:['Nuit','#0b0d12','#34d17f','#2a8f5e','#17553a','#1fa565','#3
  menthe:['Menthe et pêche','#e9f6ef','#0f766e','#0f766e','#0a5a54','#8ee3c2','#ffc2a1','#b8e6f0','#ffe0a3','#f7fcf9',0,1],
  lavande:['Lavande','#efeafa','#6d3fc4','#6d3fc4','#522d99','#c4b0f5','#f5b8dc','#b9c9fb','#e4d4ff','#faf8ff',0,1],
  ciel:['Ciel','#e6f1fb','#1a63b0','#1f6fbd','#15528e','#a8d4f7','#ffd6a5','#c7e3ff','#b9f0e4','#f7fbff',0,1]};
-const GROUPS=[['Sombres',['nuit','ocean','foret','eclipse','prune','terre','noir']],['Mélanges de couleurs',['couchant','marine','corail','neon']],['Clairs',['neige','sable','menthe','lavande','ciel']]];
+let lookTab;
+const TABS={jour:['neige','sable','menthe','lavande','ciel'],nuit:['nuit','noir','ocean','foret','eclipse','prune','terre','couchant','marine','corail','neon']};
 // Automatique : S.auto = {light, dark} suit le réglage clair/sombre de l'appareil.
 const darkMq=matchMedia('(prefers-color-scheme: dark)');
 const themeId=()=>{const id=S.auto?S.auto[darkMq.matches?'dark':'light']:S.theme;return THEMES[id]?id:'nuit'};
 darkMq.addEventListener('change',()=>theme());
-function theme(){const t=THEMES[themeId()],st=document.documentElement.style;['--bg','--g','--a1','--a2','--h1','--h2','--h3','--h4','--sheet'].forEach((k,i)=>st.setProperty(k,t[i+1]));$('meta[name=theme-color]').content=t[1];document.documentElement.classList.toggle('light',!!t[11])}
-function lookView(){const chosen=S.auto?[S.auto.light,S.auto.dark]:[themeId()];
+function theme(){const t=THEMES[themeId()],st=document.documentElement.style;['--bg','--g','--a1','--a2','--h1','--h2','--h3','--h4','--sheet'].forEach((k,i)=>st.setProperty(k,k==='--bg'&&!t[11]?`color-mix(in srgb,${t[1]} 60%,#000)`:t[i+1]));$('meta[name=theme-color]').content=t[1];document.documentElement.classList.toggle('light',!!t[11])}
+function lookView(){const tab=lookTab||(THEMES[themeId()][11]?'jour':'nuit');const chosen=S.auto?[S.auto.light,S.auto.dark]:[themeId()];
  open(`<div class="r"><button data-a="set">‹ Réglages</button>${close}</div><p><b style="font-size:18px">Apparence</b></p><label style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="auto" style="width:22px;height:22px" ${S.auto?'checked':''}>Suivre le mode clair / sombre de l’appareil</label>
- <small>${S.auto?`Touche un thème clair pour le jour et un thème sombre pour la nuit.<br>Clair : ${THEMES[S.auto.light][0]}. Sombre : ${THEMES[S.auto.dark][0]}.`:'Touche un thème pour l’appliquer.'}</small>
- ${GROUPS.map(([g,ids])=>`<p><b>${g}</b></p><div class="themes">${ids.map(id=>{const t=THEMES[id];return`<button data-a="theme" data-id="${id}" aria-pressed="${chosen.includes(id)}"><b>${t[0]}${chosen.includes(id)?' ✓':''}</b><span>${(t[10]||(t[11]?[t[1],t[5],t[2],t[6]]:[t[4],t[2],t[6],t[1]])).map(c=>`<i style="background:${c}"></i>`).join('')}</span></button>`}).join('')}</div>`).join('')}`)
+ <small>${S.auto?`Choisis un thème dans chaque onglet.<br>Jour : ${THEMES[S.auto.light][0]}. Nuit : ${THEMES[S.auto.dark][0]}.`:'Touche un thème pour l’appliquer.'}</small>
+ <div class="seg" style="margin:12px 0">${[['jour','☀ Jour'],['nuit','☾ Nuit']].map(([id,l])=>`<button data-a="tab" data-id="${id}" aria-pressed="${id===tab}">${l}</button>`).join('')}</div>
+ <div class="themes">${TABS[tab].map(id=>{const t=THEMES[id];return`<button data-a="theme" data-id="${id}" aria-pressed="${chosen.includes(id)}"><b>${t[0]}${chosen.includes(id)?' ✓':''}</b><span>${(t[10]||(t[11]?[t[1],t[5],t[2],t[6]]:[t[4],t[2],t[6],t[1]])).map(c=>`<i style="background:${c}"></i>`).join('')}</span></button>`}).join('')}</div>`);
  $('#auto').onchange=e=>{const id=themeId();if(e.target.checked)S.auto={light:THEMES[id][11]?id:'neige',dark:THEMES[id][11]?'nuit':id};else{S.theme=id;S.auto=false}save();render();lookView()}}
 function accountView(){open(`<div class="r"><b>Compte</b>${close}</div>${accountBox()}`)}
 const unit=t=>`<small>(en ${t})</small>`;
@@ -550,7 +554,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='copy'){const x=parse(date);x.setDate(x.getDate()-1);const l=(S.days[iso(x)]?.items||[]).filter(t=>m===1?SNACK.includes(t.m):t.m===m);if(!l.length)return alert('Rien à copier : ce repas était vide la veille.');keep().items.push(...l.map(t=>({...t})));save()}
  else if(a==='set')return settings();else if(a==='account')return accountView();else if(a==='meals')return meals(m);
   else if(a==='take'){const key=date+'|'+b.dataset.id;if(S.taken[key])delete S.taken[key];else S.taken[key]=true;save()}
-  else if(a==='look')return lookView();else if(a==='theme'){if(S.auto)S.auto={...S.auto,[THEMES[b.dataset.id][11]?'light':'dark']:b.dataset.id};else S.theme=b.dataset.id;save();render();return lookView()}
+  else if(a==='look'){lookTab=null;return lookView()}else if(a==='tab'){lookTab=b.dataset.id;return lookView()}else if(a==='theme'){if(S.auto)S.auto={...S.auto,[THEMES[b.dataset.id][11]?'light':'dark']:b.dataset.id};else S.theme=b.dataset.id;save();render();return lookView()}
   else if(a==='supps')return suppList();else if(a==='supp')return suppForm(b.dataset.id);
   else if(a==='fav'){const f=S.foods[k];if(f.fav)delete f.fav;else f.fav=true;save();b.textContent=f.fav?'★':'☆';b.setAttribute('aria-pressed',!!f.fav);favorites(m);return}
   else if(a==='cutyes'||a==='cutno')return cutDecide(a==='cutyes');else if(a==='ok')return apply();
